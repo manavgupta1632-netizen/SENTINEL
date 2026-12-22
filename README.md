@@ -2,15 +2,21 @@
 
 A single-user research application for local, authorized video analysis. Events describe observed movement. A reviewer decides whether the observation is supported. There is no identity matching, intent scoring, enforcement or dispatch.
 
-## Version 1.1 · Fixed-camera review
+## Version 1.2 - Evaluation and reliability
+
+[Implementation plan](docs/V1.2_PLAN.md) | [Measured results and limitations](docs/V1.2_REPORT.md) | [Evaluation guide](docs/EVALUATION.md)
+
+Model Evaluation displays a local development comparison when available. Open a case to inspect its source recording. Export CSV or use Print / Save PDF. Imported test manifests remain separate. A fresh checkout has no local benchmark recordings or measured runs. The application does not display substitute numbers.
+
+## Version 1.1 - Fixed-camera review
 
 Open Monitoring, choose one of four synthetic scenarios and press Start. Select an incident to review each observation, its snapshot and any clip. A decision applies to the whole timeline. Prior event reviews remain available. Use authorized fixed-camera recordings. A fence observation describes image-region occupancy only.
 
 The experimental object module is hidden from the main demonstration pending independent validation. It missed all 19 labelled knife examples. No possession or intent inference is supported.
 
-[Scenario guide](docs/DEMONSTRATION.md) · [Reliability comparison and remaining gaps](docs/RELIABILITY.md)
+[Scenario guide](docs/DEMONSTRATION.md) - [Reliability comparison and remaining gaps](docs/RELIABILITY.md)
 
-Before upgrading an existing installation, stop the old server and back up sentinel.db and local media. Startup migrates SQLite to schema 2. An older application cannot open the upgraded database.
+Before upgrading an existing installation, stop the old server and back up sentinel.db and local media. Startup migrates SQLite to schema 3. An older application cannot open the upgraded database.
 
 ## Run this workspace
 

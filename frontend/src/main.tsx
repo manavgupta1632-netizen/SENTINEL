@@ -73,6 +73,13 @@ function App() {
     [raw, U] = useState(false);
   const [snapshot, showSnapshot] = useState(0);
 
+  const [storage, setStorage] = useState<Record<string, number>>();
+  useEffect(() => {
+    if (page === 5)
+      api("/storage")
+        .then(setStorage)
+        .catch((e) => err(String(e)));
+  }, [page]);
   const input = useRef<HTMLInputElement>(null);
   const vid = videos.find((x) => x.id === v),
     run = sessions.find((x) => x.video === v),
@@ -421,6 +428,56 @@ function App() {
                 Start a new run to apply changes.
               </p>
             )}
+            {run?.status === "interrupted" && (
+              <p role="alert">
+                Analysis was interrupted. Start a new run from the beginning.
+                Existing evidence stays in Event History.
+              </p>
+            )}
+            {vid?.demo === 0 && ready === false && (
+              <p role="alert">
+                Person model unavailable. Check the weights folder and model
+                path in Settings.
+              </p>
+            )}
+            {running && run && !editor && (
+              <article className="progressBox">
+                <div className="toolbar">
+                  <strong>
+                    {run.status === "paused" ? "Paused" : "Processing"} ·{" "}
+                    {run.frames} frames
+                  </strong>
+                  {run.duration &&
+                  run.seconds > 0 &&
+                  run.active_seconds &&
+                  run.frames >= 10 &&
+                  run.status === "running" &&
+                  run.seconds < run.duration ? (
+                    <span>
+                      About{" "}
+                      {Math.ceil(
+                        (run.active_seconds * (run.duration - run.seconds)) /
+                          run.seconds,
+                      )}{" "}
+                      s remaining
+                    </span>
+                  ) : (
+                    <span>{stamp(run.seconds)} processed</span>
+                  )}
+                </div>
+                <progress
+                  aria-label="Recording progress"
+                  max={run.duration || 1}
+                  value={
+                    run.duration
+                      ? run.seconds < run.duration
+                        ? run.seconds
+                        : undefined
+                      : undefined
+                  }
+                />
+              </article>
+            )}
             {run?.error && <p role="alert">{run.error}</p>}
             <div className="split">
               <section>
@@ -732,6 +789,12 @@ function App() {
                       {event.session.slice(0, 7)}
                     </p>
                     <img
+                      key={event.id}
+                      onError={() =>
+                        err(
+                          "The evidence snapshot could not be loaded. Refresh the incident and check the local database before reviewing.",
+                        )
+                      }
                       alt="Evidence snapshot"
                       src={"/api/events/" + event.id + "/evidence"}
                     />
@@ -753,7 +816,7 @@ function App() {
                           <time>{stamp(item.time)}</time>
                           <strong>{item.kind}</strong>
                           <small>
-                            {item.track === null ? "" : "#" + item.track} �{" "}
+                            {item.track === null ? "" : "#" + item.track} ·{" "}
                             {item.status}
                           </small>
                         </button>
@@ -860,6 +923,29 @@ function App() {
               {saved && <p>Saved for future runs.</p>}
             </article>
             <article>
+              <h2>Local storage</h2>
+              {storage ? (
+                <dl className="usage">
+                  {Object.entries({
+                    uploads: "Source files",
+                    outputs: "Output videos",
+                    database: "Database and snapshots",
+                    free: "Drive space available",
+                  }).map(([key, title]) => (
+                    <div key={key}>
+                      <dt>{title}</dt>
+                      <dd>
+                        {(storage[key] / 1048576).toLocaleString(undefined, {
+                          maximumFractionDigits: 1,
+                        })}{" "}
+                        MiB
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p>Checking storage…</p>
+              )}
               <h2>Fixed-camera analysis</h2>
               <p>Person · YOLOX {ready ? "available" : "missing"}</p>
               <p>

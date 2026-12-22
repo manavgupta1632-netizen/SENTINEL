@@ -1,5 +1,18 @@
 # SENTINEL PROGRESS
 
+## V1.2 implementation checklist
+
+- [x] Verify nine frozen inputs and split isolation. Align standalone evaluation with video time.
+- [x] Share event matching between summary and 47 review rows. Test misses, extras, duplicates and empty cases.
+- [x] Benchmark the full worker on 1,120 frames. Check all outputs and deletion in isolated databases.
+- [x] Implement model comparison, source inspection, performance display and local CSV / printable PDF.
+- [x] Add progress, cautious ETA, interruption guidance, storage and missing-evidence messaging.
+- [x] Exercise a generated ten-minute recording, variable clocks, interrupted restart and stale media.
+- [x] Document results and regression tests. See [release report](V1.2_REPORT.md).
+- [ ] Independently labelled new-site evaluation and sustained real inference remain outstanding. See DATA-01.
+- [ ] Formal submission formatting, recorded presentation and external publishing remain separate.
+
+
 See the [V1.1 reliability report](RELIABILITY.md) for the current measurements, scope and outstanding checks. Earlier checkpoints below describe the version tested at the time.
 
 - [x] Environment

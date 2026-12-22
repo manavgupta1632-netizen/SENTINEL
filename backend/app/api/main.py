@@ -15,6 +15,7 @@ from ..services.output import convert_mpeg
 from ..services.video import frames, demo
 from ..services.analysis import Worker
 from ..services.analytics import analytics
+from ..services.reports import comparison, report_csv
 from ..schemas.zone import Zone
 from ..core.settings import Config, ROOT
 
@@ -43,7 +44,7 @@ def create(root=ROOT):
             db.engine.dispose()
 
     db = worker = None
-    app = FastAPI(title="SENTINEL", version="1.1.0", lifespan=lifespan)
+    app = FastAPI(title="SENTINEL", version="1.2.0", lifespan=lifespan)
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
     )
@@ -90,6 +91,23 @@ def create(root=ROOT):
             objects=verified(ROOT / cfg.model, MODEL_SHA),
             sample=verified(SAMPLE, SAMPLE_SHA),
             active=worker.current,
+        )
+
+    @app.get("/api/storage")
+    def storage():
+        from shutil import disk_usage
+
+        def size(p):
+            try:
+                return p.stat().st_size if p.is_file() else 0
+            except FileNotFoundError:
+                return 0
+
+        return dict(
+            uploads=sum(map(size, (root / "uploads").iterdir())),
+            outputs=sum(map(size, (root / "evidence").iterdir())),
+            database=size(root / "sentinel.db"),
+            free=disk_usage(root).free,
         )
 
     @app.get("/api/config")
@@ -155,7 +173,10 @@ def create(root=ROOT):
                         convert_mpeg(original, p)
                     next(frames(p))
                 except Exception:
-                    raise HTTPException(422, "Cannot decode this recording")
+                    raise HTTPException(
+                        422,
+                        "Cannot decode this recording. Check for a truncated file or try H.264 MP4.",
+                    )
             else:
                 name = "Synthetic - " + SCENES[scenario][0]
                 demo(p, scenario)
@@ -312,6 +333,51 @@ def create(root=ROOT):
     @app.get("/api/analytics")
     def summary(demo: bool = False):
         return analytics(db, demo)
+
+    @app.get("/api/comparison")
+    def development():
+        try:
+            return comparison(root)
+        except (OSError, ValueError, AttributeError):
+            raise HTTPException(
+                422, "Invalid local comparison. Rebuild the evaluation report."
+            )
+
+    @app.get("/api/comparison/clip/{index}")
+    def case_clip(index: int):
+        import hashlib
+        import re
+
+        data = development()
+        if not data or not 0 <= index < len(data["runs"]):
+            raise HTTPException(404, "Clip unavailable")
+        run = data["runs"][index]
+        name = run["scene"]
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", name):
+            raise HTTPException(404, "Invalid clip identifier")
+        folder = (root / "datasets/cctv/extra").resolve()
+        path = (
+            folder / (name + (".mp4" if name.endswith("-additional") else "-test.mp4"))
+        ).resolve()
+        if path.parent != folder or not path.is_file():
+            raise HTTPException(404, "Original benchmark clip missing")
+        with path.open("rb") as f:
+            if hashlib.file_digest(f, "sha256").hexdigest() != run["hash"]:
+                raise HTTPException(409, "Clip has changed since evaluation")
+        return file(path)
+
+    @app.get("/api/comparison/{section}.csv")
+    def download(section: Literal["cases", "versions", "runs"]):
+        report = development()
+        if report is None:
+            raise HTTPException(404, "No comparison has been generated")
+        return Response(
+            report_csv(report, section),
+            media_type="text/csv",
+            headers={
+                "Content-Disposition": f"attachment; filename=sentinel-{section}.csv"
+            },
+        )
 
     @app.get("/api/evaluations")
     def evaluations():

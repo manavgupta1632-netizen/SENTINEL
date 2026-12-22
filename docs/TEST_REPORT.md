@@ -52,3 +52,7 @@ See [physical fence and lobby tests](CCTV_TESTS.md#physical-fences-and-additiona
 ## V1.1 final verification
 
 33 backend cases passed in 37.54 seconds with one Starlette TestClient deprecation warning. Three Chrome workflows passed in 1.4 minutes after updating the previous disabled-control expectation to check that experimental controls are absent. Production TypeScript and Vite build passed with lucide-react module directive warnings. Ruff F and E401 checks, Git whitespace and offline uv lock checks passed. No failing automated cases remain. Tests used isolated databases, including a version 1 fixture. See [the measured limitations](RELIABILITY.md) before interpreting these results.
+
+## V1.2 verification
+
+39 backend tests passed in 42.15 s. Four Chrome workflows passed in 1.4 minutes. The build, Ruff F/E401 and offline lock checks passed. Starlette reported a TestClient deprecation warning. Vite reported ignored lucide-react client directives. Variable-rate metadata initially reported 0.393 s for a final frame at 0.600 s. The added guard suppresses the estimate for this inconsistent header. Video timestamps remain authoritative. See [release report](V1.2_REPORT.md).

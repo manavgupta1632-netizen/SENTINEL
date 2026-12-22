@@ -13,3 +13,9 @@ For a guided demonstration pick any preset on Monitoring, then press Start. Each
 7. Settings apply to subsequent runs. Pixelation affects derived images, clips and output only. Check frames manually before sharing. Delete a recording with the trash icon to remove its runs and reviews. Automatic purge runs at startup based on upload age, including synthetic sources.
 
 
+
+## V1.2 workflow
+
+While a run is active, progress uses the source duration if the header appears consistent. Timing can be approximate. Missing or conflicting rates can suppress estimates. A paused run freezes its elapsed progress. After interruption press Start to begin a separate run with the current regions and settings. Previous evidence remains in Event History until deletion or retention expiry. Settings shows disk usage.
+
+In Model Evaluation select Recordings. The comparison is a development benchmark independent of the selected recording. Filter Case review by clip or outcome. Select a clip name to seek to the reference time, or to the observed time for extras. The source player has no overlays. A missing or changed local clip cannot be previewed. CSV always includes every case. Print / Save PDF uses the selected rows and omits video. Imported test manifests are shown separately.

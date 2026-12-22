@@ -22,6 +22,10 @@ ALTER TABLE events ADD COLUMN incident INTEGER REFERENCES incidents ON DELETE CA
 INSERT INTO incidents SELECT id,session FROM events;
 UPDATE events SET incident=id;
 CREATE INDEX incident_events ON events(incident,id)""",
+    """ALTER TABLE sessions ADD COLUMN duration REAL;
+ALTER TABLE sessions ADD COLUMN active_seconds REAL;
+ALTER TABLE sessions ADD COLUMN cpu_percent REAL;
+ALTER TABLE sessions ADD COLUMN output_bytes INTEGER""",
 ]
 
 

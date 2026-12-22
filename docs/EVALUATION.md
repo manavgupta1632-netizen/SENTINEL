@@ -26,3 +26,22 @@ Run `python -m scripts.evaluate datasets/manifest.json` in the environment. The 
 - Person TP/FP/FN use confidence-ranked, one-to-one matches within frame and class at IoU ≥ 0.5. mAP averages 101-point interpolated precision over IoU 0.50 to 0.95 by 0.05 at the operating confidence floor. This is a local metric without COCO crowd handling. ID switches count changed matched IDs for the same annotated track, including after gaps.
 - Match events one-to-one by scene, kind and region within 0.5 seconds using minimum time error. Overlapping people at the same time can be ambiguous. Extra predictions inside a truth window count as duplicate candidates. Report mean absolute matched timing error and FP divided by annotated hours. Undefined ratios are null.
 - For independent object studies pass class-labelled tuples to box_metrics and use experiments.objects.confusion for negative images. Do not combine those scores with person metrics.
+
+## V1.2 development replay
+
+The release test uses the V1.0 frozen report in reports/reliability/baseline.json, the cached V1.1 comparison in reports/reliability/v11-yolox-0.45-result.json and corresponding local videos under datasets/cctv/extra. Preserve these inputs. They are excluded from Git. See RELIABILITY.md for the earlier evidence and CCTV_TESTS.md for attribution. A fresh installation without them still supports ordinary analysis, guided scenarios and imported test manifests.
+
+Run these commands in the activated environment from the repository root.
+
+~~~powershell
+python -m scripts.release
+python -m scripts.release --resume
+python -m pytest -q backend/tests
+npm.cmd --prefix frontend run build
+$env:SENTINEL_EXPORT='1'
+npm.cmd --prefix frontend test -- --grep "version comparison"
+~~~
+
+The first command runs all nine clips. The second is an alternative for an interrupted run and reuses existing measurements with matching clip and model hashes and configuration. Always start fresh after logic changes. The report under reports/v12 includes comparison.json, versions.csv, cases.csv and runs.csv. The optional browser check prints all cases to SENTINEL-evaluation.pdf when the comparison is present. The interactive print button respects the current filters.
+
+For independent evaluation, add a group string to each manifest row shared by all recordings of the same scene, camera or related take. The default is the scene ID. The validator checks group overlap, repeated file contents, duplicate scene IDs, timing bounds, known zone names and basic box dimensions. It cannot detect a re-encoded copy with misleading group metadata. Verify the permission, source, labels and group assignments before testing. A split named test alone cannot prove independence. Standalone evaluation now passes video presentation timestamps to ByteTrack.

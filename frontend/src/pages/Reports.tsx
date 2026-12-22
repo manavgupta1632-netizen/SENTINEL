@@ -1,3 +1,4 @@
+import Comparison from "../components/Comparison";
 import {
   BarChart,
   Bar,
@@ -84,32 +85,35 @@ export function Reports({
           ))}
         </div>
       ) : (
-        <article>
-          <h2>Held-out evaluation</h2>
-          {mode ? (
-            <p>
-              Synthetic tracks and repeated stills cannot establish model
-              accuracy.
-            </p>
-          ) : results.length ? (
-            results.map((r) => (
-              <pre key={r.id}>
-                {JSON.stringify(JSON.parse(r.report), null, 2)}
-              </pre>
-            ))
-          ) : (
-            <p>
-              No labelled comparisons yet. Use the evaluation script with
-              authorized held-out scenes to measure precision and recall.
-            </p>
-          )}
-        </article>
+        <>
+          {!mode && <Comparison />}
+          <article>
+            <h2>Imported test manifests</h2>
+            {mode ? (
+              <p>
+                Synthetic tracks and repeated stills cannot establish model
+                accuracy.
+              </p>
+            ) : results.length ? (
+              results.map((r) => (
+                <pre key={r.id}>
+                  {JSON.stringify(JSON.parse(r.report), null, 2)}
+                </pre>
+              ))
+            ) : (
+              <p>
+                No labelled comparisons yet. Use the evaluation script with
+                authorized held-out scenes to measure precision and recall.
+              </p>
+            )}
+          </article>
+        </>
       )}
       <article>
         <h2>Processing runs</h2>
         <p>
-          Frame processing excludes source decoding and pauses. RAM is peak
-          process memory.
+          Frame processing excludes decoding and pauses. Worker FPS includes
+          startup, decoding and output. RAM is sampled peak process memory.
         </p>
         {runs.length ? (
           <div className="scroll">
@@ -123,6 +127,8 @@ export function Reports({
                     "Frames",
                     "FPS",
                     "Mean ms",
+                    "Worker FPS",
+                    "CPU %",
                     "RAM MiB",
                   ].map((h) => (
                     <th key={h}>{h}</th>
@@ -136,7 +142,13 @@ export function Reports({
                     <td>{s.model.slice(0, 10)}</td>
                     <td>{s.status}</td>
                     <td>{s.frames}</td>
-                    {[s.fps, s.latency, s.ram].map((n, i) => (
+                    {[
+                      s.fps,
+                      s.latency,
+                      s.active_seconds ? s.frames / s.active_seconds : null,
+                      s.cpu_percent,
+                      s.ram,
+                    ].map((n, i) => (
                       <td key={i}>{n?.toFixed(1) ?? "—"}</td>
                     ))}
                   </tr>

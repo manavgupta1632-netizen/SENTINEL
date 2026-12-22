@@ -42,3 +42,7 @@ The migration list in backend/app/database/store.py defines columns and foreign 
 Each run owns its detector, tracker, trajectories and rules. A control lock serializes run starts, stops and source removal. A threading event blocks paused work. Shutdown signals stop and joins the thread. Startup marks unfinished jobs interrupted. Use a single server process. React polls while a run is active. A new run is required to apply settings or geometry edits.
 
 Schema 2 places each legacy observation in a separate incident to preserve reviews. New observations can share an incident within one session, zone and temporary ID. The raw event and its evidence stay paired. Whole-incident decisions append a review per event in a single transaction. Mixed decisions display as pending. See [reliability notes](RELIABILITY.md).
+
+## V1.2
+
+Schema 3 adds nullable duration, active_seconds, cpu_percent and output_bytes columns to sessions. Session history and incidents are preserved. The API reads the local development report separately from SQLite test-manifest results. The application never runs the benchmark on page load.

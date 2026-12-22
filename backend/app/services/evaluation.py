@@ -16,6 +16,13 @@ def scores(tp, predicted, actual):
 
 
 def event_metrics(truth, pred, duration, tolerance=0.5):
+    return audit_events(truth, pred, duration, tolerance)["metrics"]
+
+
+def audit_events(truth, pred, duration=None, tolerance=0.5):
+    """Return traceable one-to-one matches. Never infer a cause from a miss."""
+    if tolerance < 0 or not np.isfinite(tolerance):
+        raise ValueError("Invalid event tolerance")
     cost = np.full((len(truth), len(pred)), 1e9)
     for i, a in enumerate(truth):
         for j, b in enumerate(pred):
@@ -34,7 +41,39 @@ def event_metrics(truth, pred, duration, tolerance=0.5):
         mae_seconds=float(times.mean()) if times.size else None,
         false_alarms_per_hour=r["fp"] * 3600 / duration if duration else None,
     )
-    return r
+    links = {int(i): int(j) for i, j in zip(*ix) if cost[i, j] < 1e9}
+    used = set(links.values())
+
+    def case(e, status, expected, actual):
+        return dict(
+            scene=e["scene"],
+            zone=e["zone"],
+            kind=e["kind"],
+            status=status,
+            expected=expected,
+            actual=actual,
+        )
+
+    cases = [
+        case(
+            e,
+            "matched" if i in links else "missed",
+            e["time"],
+            pred[links[i]]["time"] if i in links else None,
+        )
+        for i, e in enumerate(truth)
+    ]
+    for j, e in enumerate(pred):
+        if j not in used:
+            cases.append(
+                case(
+                    e,
+                    "duplicate" if (cost[:, j] < 1e9).any() else "extra",
+                    None,
+                    e["time"],
+                )
+            )
+    return dict(metrics=r, cases=cases)
 
 
 def iou(a, b):

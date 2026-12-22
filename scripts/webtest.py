@@ -5,6 +5,19 @@ import uvicorn
 from threading import Timer
 
 with TemporaryDirectory() as directory:
+    # Only copy the aggregate development report. Never use the live database.
+    from shutil import copyfile
+
+    source = Path("reports/v12/comparison.json")
+    if source.exists():
+        target = Path(directory) / source
+        target.parent.mkdir(parents=True, exist_ok=True)
+        copyfile(source, target)
+        for clip in Path("datasets/cctv/extra").glob("*.mp4"):
+            if clip.name.endswith(("-test.mp4", "-additional.mp4")):
+                out = Path(directory) / clip
+                out.parent.mkdir(parents=True, exist_ok=True)
+                copyfile(clip, out)
     app = create(Path(directory))
     server = uvicorn.Server(
         uvicorn.Config(app, host="127.0.0.1", port=8793, log_level="warning")

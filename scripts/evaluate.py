@@ -1,6 +1,7 @@
 """Evaluate both operating points against the identical fixed scene list."""
 
 from pathlib import Path
+import math
 import json
 import sys
 import hashlib
@@ -45,7 +46,7 @@ def evaluate(scenes, config):
             count += 1
             h, w = image.shape[:2]
             boxes = detector.analyze(image, tracking=True)[0]
-            tracked = tracker.update(boxes, w, h)
+            tracked = tracker.update(boxes, w, h, timestamp=t)
             ids = {b.xyxy: b.id for b in tracked}
             for b in boxes:
                 if b.score < config.confidence:
@@ -81,6 +82,52 @@ def split(rows):
     test = [s for s in rows if s["split"] == "test"]
     if not test:
         raise ValueError("Missing held-out split")
+    groups = {}
+    contents = {}
+    for row in rows:
+        subset = row["split"]
+        if subset not in ("train", "validation", "test"):
+            raise ValueError("Use train, validation or test")
+        group = row.get("group", row["scene"])
+        if (
+            not isinstance(group, str)
+            or not group.strip()
+            or groups.setdefault(group, subset) != subset
+        ):
+            raise ValueError("Recording groups cannot overlap splits")
+        path = (ROOT / row["path"]).resolve()
+        if not path.is_file():
+            raise ValueError(f"Missing local recording for {row['scene']}")
+        with path.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        if digest in contents:
+            raise ValueError("Duplicate recording content")
+        contents[digest] = row["scene"]
+        row["path"] = str(path)
+        zones = [Zone.model_validate(z).name for z in row.get("zones", [])]
+        if len(zones) != len(set(zones)):
+            raise ValueError("Duplicate zone")
+        if "events" in row:
+            duration = row.get("duration", 0)
+            if not math.isfinite(duration) or duration <= 0:
+                raise ValueError("Labelled events require positive duration")
+            for event in row["events"]:
+                if (
+                    event["zone"] not in zones
+                    or not 0 <= event["time"] <= duration
+                    or not event["kind"].strip()
+                ):
+                    raise ValueError("Invalid event label")
+        for b in row.get("boxes", []):
+            x, y, r, d = b["xyxy"]
+            if not (
+                0 <= x < r
+                and 0 <= y < d
+                and math.isfinite(r + d)
+                and isinstance(b["frame"], int)
+                and b["frame"] >= 0
+            ):
+                raise ValueError("Invalid person box")
     return test
 
 

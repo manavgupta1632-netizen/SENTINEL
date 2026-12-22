@@ -40,3 +40,11 @@ MPEG program and elementary streams with .mpg or .mpeg suffix are accepted. The 
 ## Incident review in 1.1
 
 GET /api/incidents accepts optional session and status. Each record has id, status and a chronological timeline of event objects. Use the event ID for evidence. PUT /api/incidents/{id} takes a JSON body such as `{"status":"confirmed","last_event":12}`. Supply the last timeline event ID you reviewed. A stale ID returns 409 and a missing incident returns 404. Reload and review new evidence. The individual event endpoints remain available. Analytics reports raw observations by kind and incident totals by review status. Research-only object endpoints are absent from the main demonstration.
+
+## V1.2 endpoints
+
+- GET /api/storage returns bytes for uploads, output videos, SQLite including snapshots, and free drive space. It excludes reports, weights and training data.
+- GET /api/comparison returns the local development report, null if absent, or 422 for an unreadable report.
+- GET /api/comparison/{section}.csv downloads versions, cases or runs. Each CSV covers the complete section.
+- GET /api/comparison/clip/{index} streams the matching indexed benchmark clip from datasets/cctv/extra. Missing clips return 404. Changed content returns 409.
+- Session responses now include duration, active_seconds, cpu_percent and output_bytes. Older rows may have nulls. Duration is a display hint.

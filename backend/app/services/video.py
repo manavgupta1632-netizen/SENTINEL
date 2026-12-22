@@ -4,16 +4,37 @@ import cv2
 import numpy as np
 
 
-def frames(path: Path):
-    """Yield presentation seconds and BGR pixels. Only local containers."""
-    with av.open(
+def container_for(path):
+    return av.open(
         str(path),
         options={
             "protocol_whitelist": "file",
             "format_whitelist": "mov,mp4,m4a,3gp,3g2,mj2,avi,matroska,webm,mpeg,mpegvideo",
             "threads": "2",
         },
-    ) as container:
+    )
+
+
+def duration_hint(path):
+    """Best-effort video duration. Never use the estimate for event timing."""
+    with container_for(path) as container:
+        if not container.streams.video:
+            return None
+        stream = container.streams.video[0]
+        if (
+            stream.average_rate
+            and stream.base_rate
+            and abs(float(stream.average_rate / stream.base_rate) - 1) > 0.05
+        ):
+            return None
+        if stream.duration and stream.duration > 0 and stream.time_base:
+            return float(stream.duration * stream.time_base)
+        return None
+
+
+def frames(path: Path):
+    """Yield presentation seconds and BGR pixels. Only local containers."""
+    with container_for(path) as container:
         if (
             not set(container.format.name.split(","))
             & {"mov", "mp4", "avi", "webm", "matroska", "mpeg", "mpegvideo"}

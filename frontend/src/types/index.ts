@@ -12,6 +12,10 @@ export type Session = {
   video: string;
   status: string;
   frames: number;
+  duration: number | null;
+  active_seconds: number | null;
+  cpu_percent: number | null;
+  output_bytes: number | null;
   seconds: number;
   fps: number | null;
   ram: number | null;

@@ -30,6 +30,7 @@ test("demo to reviewed evidence and upload", async ({ page, request }) => {
   await click("Back to monitoring");
   await click("Start");
   await click("Pause");
+  await expect(page.getByLabel("Recording progress")).toBeVisible();
   await click("Resume");
   await expect(page.getByText("completed", { exact: true })).toBeVisible({
     timeout: 30000,
@@ -45,7 +46,9 @@ test("demo to reviewed evidence and upload", async ({ page, request }) => {
   await click("Demo sources");
   await expect(page.locator(".recharts-surface").first()).toBeVisible();
   await click("Model Evaluation");
+  await expect(page.getByText("Imported test manifests")).toBeVisible();
   await click("Settings");
+  await expect(page.getByText("Source files")).toBeVisible();
   await expect(page.getByText(/Weapon-like|Experimental knife/)).toHaveCount(0);
   await click("Monitoring");
   const v = (await (await request.get("/api/videos")).json())[0];
@@ -218,4 +221,52 @@ test("preset workflow across all available scenarios", async ({
     }
     await click("Monitoring");
   }
+});
+
+test("version comparison, filtering and local exports", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Model Evaluation", exact: true })
+    .click();
+  const data = await (await request.get("/api/comparison")).json();
+  if (!data) {
+    await expect(page.getByText(/No local benchmark/)).toBeVisible();
+    return;
+  }
+  const run = data.versions[data.versions.length - 1];
+  await expect(page.locator(".comparison h2").first()).toHaveText(data.source);
+  await page.getByLabel("Case outcome").selectOption("missed");
+  await expect(page.locator(".cases tbody tr")).toHaveCount(run.fn);
+  await page.locator(".inspectClip").first().click();
+  const video = page.getByLabel("Benchmark source");
+  await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeCloseTo(
+      data.cases.find((c: { status: string }) => c.status === "missed")
+        .expected,
+      1,
+    );
+  await page.getByText("Close clip").click();
+  const downloaded = page.waitForEvent("download");
+  await page.getByText("cases CSV", { exact: true }).click();
+  expect((await downloaded).suggestedFilename()).toBe("sentinel-cases.csv");
+  await page.getByLabel("Case outcome").selectOption("all");
+  await expect(page.locator(".cases tbody tr")).toHaveCount(data.cases.length);
+  await page.emulateMedia({ media: "print" });
+  const pdf = await page.pdf({
+    preferCSSPageSize: true,
+    path:
+      process.env.SENTINEL_EXPORT === "1"
+        ? "../reports/v12/SENTINEL-evaluation.pdf"
+        : undefined,
+  });
+  expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
+  await page.emulateMedia({ media: "screen" });
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
 });

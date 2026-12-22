@@ -502,3 +502,38 @@ a.inline {
 .timeline time {font-variant-numeric:tabular-nums}
 .timeline button[aria-pressed=true] {border-color:#45d8c5;background:#10373c;color:white}
 @media(max-width:520px){.timeline button small{grid-column:2}}
+
+.comparison {margin:18px 0}
+.comparison meter {display:block; width:75px; max-width:100%; height:10px;accent-color:var(--accent)}
+.comparison .ok {color:var(--accent)}
+.comparison .check {color:#ffcc90}
+.comparison .cases {max-height:360px}
+.comparison .exports a {color:var(--accent);padding:6px;text-transform:capitalize}
+.comparison .toolbar {flex-wrap:wrap}
+.comparison th {white-space:nowrap}
+.usage div {display:flex;flex-wrap:wrap;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+.usage dd {margin:0;color:var(--accent)}
+.progressBox progress {width:100%;accent-color:var(--accent)}
+.progressBox {margin-bottom:14px}
+@media print {
+ @page {size:A4 landscape;margin:12mm}
+ body:has(.comparison) {color-scheme:light;background:white;--panel:white;--line:#bbb;--muted:#384553;--accent:#026456}
+ body:has(.comparison) :is(aside,main>header,main>article,main>.row,.comparison .exports) {display:none!important}
+ body:has(.comparison) main {margin:0;padding:0}
+ .comparison, .comparison * {color:#142433!important;font-size:10pt;max-height:none!important;overflow:visible!important}
+ .comparison article {padding:8px;margin:0;border:0}
+ .comparison > article+article {break-before:page}
+ .comparison .stats article {break-before:auto}
+ .comparison .stats strong,.comparison h2 {font-size:16pt}
+ .comparison tr {break-inside:avoid}
+ .comparison th,.comparison td {padding:5px}
+}
+
+.casePreview {display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:12px 0}
+.casePreview video {width:min(100%,420px);border-radius:8px}
+.inspectClip {padding:4px 0;border:0;background:transparent;color:var(--accent);text-decoration:underline}
+@media print {
+  .comparison .casePreview {display:none}
+  .comparison .inspectClip {padding:0;text-decoration:none;background:none}
+  .comparison .stats {grid-template-columns:repeat(4,1fr)}
+}

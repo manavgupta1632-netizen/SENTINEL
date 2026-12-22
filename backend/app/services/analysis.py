@@ -1,5 +1,5 @@
 from threading import Thread, Event, RLock
-from time import perf_counter
+from time import perf_counter, process_time
 from uuid import uuid4
 from hashlib import sha256
 import logging
@@ -10,7 +10,7 @@ from ..vision.objects import KnifeReview, MODEL_SHA
 from ..vision.tracking import ByteTracker, Trails
 from ..schemas.zone import Zone
 from ..rules.engine import Spatial
-from .video import frames
+from .video import frames, duration_hint
 from .incidents import IncidentIndex
 from .output import Writer
 from .evidence import Evidence, jpeg, masked
@@ -92,6 +92,9 @@ class Worker:
         dst = self.db.root / "evidence" / (s + ".mp4")
         status = "completed"
         error = None
+        began = perf_counter()
+        cpu_start = process_time()
+        paused = 0.0
         try:
             detector = Synthetic() if demo else YoloX(cfg)
             review = KnifeReview()
@@ -111,8 +114,16 @@ class Worker:
                 source = self.db.root / "uploads" / (v + ".mpg")
                 if not source.is_file():
                     source = source.with_suffix(".mp4")
+                self.db.write(
+                    "update sessions set duration=:d where id=:s",
+                    d=duration_hint(source),
+                    s=s,
+                )
                 for i, (t, image) in enumerate(frames(source), 1):
-                    self.go.wait()
+                    if not self.go.is_set():
+                        wait = perf_counter()
+                        self.go.wait()
+                        paused += perf_counter() - wait
                     if self.stop.is_set():
                         status = "stopped"
                         break
@@ -152,11 +163,20 @@ class Worker:
                     elapsed += perf_counter() - start
                     peak = max(peak, proc.memory_info().rss / 1048576)
                     if i % 5 == 1:
-                        self.stats(s, i, t, elapsed, peak)
+                        self.stats(
+                            s, i, t, elapsed, peak, perf_counter() - began - paused
+                        )
                     if demo:
                         self.stop.wait(DEMO_DELAY)
                 if elapsed:
-                    self.stats(s, i - (status == "stopped"), t, elapsed, peak)
+                    self.stats(
+                        s,
+                        i - (status == "stopped"),
+                        t,
+                        elapsed,
+                        peak,
+                        perf_counter() - began - paused,
+                    )
                 with self.db.engine.begin() as c:
                     if tracks:
                         c.exec_driver_sql(
@@ -172,20 +192,28 @@ class Worker:
             with self.lock:
                 if status == "failed":
                     dst.unlink(missing_ok=True)
+                wall = max(perf_counter() - began, 1e-6)
                 self.db.write(
-                    "update sessions set status=:state,error=:err where id=:s",
+                    "update sessions set status=:state,error=:err, active_seconds=:active,cpu_percent=:cpu,output_bytes=:size where id=:s",
+                    active=wall - paused,
+                    cpu=100
+                    * (process_time() - cpu_start)
+                    / wall
+                    / (psutil.cpu_count() or 1),
+                    size=dst.stat().st_size if dst.exists() else 0,
                     state=status,
                     err=error,
                     s=s,
                 )
                 self.current = None
 
-    def stats(self, s, i, t, elapsed, peak):
+    def stats(self, s, i, t, elapsed, peak, active):
         self.db.write(
-            "update sessions set frames=:i,seconds=:t,fps=:fps,latency=:ms,ram=:ram where id=:s",
+            "update sessions set frames=:i,seconds=:t,active_seconds=:active,fps=:fps,latency=:ms,ram=:ram where id=:s",
             s=s,
             i=i,
             t=t,
+            active=active,
             fps=i / elapsed,
             ms=1000 * elapsed / i,
             ram=peak,
