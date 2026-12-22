@@ -1,0 +1,2 @@
+Windows NT 10.0.26300 x64, AMD Ryzen 7 8840HS (16 logical CPUs), AMD Radeon graphics, 31.3 GiB RAM (16.2 free), 45.1 GiB free on C. No CUDA device, nvcc, nvidia-smi or system ffmpeg detected. Node 24.22.0, npm 11.19.1, Git and uv present. Empty folder, no prior repository. Python PATH entry was a Windows Store alias. Use isolated CPU environment.
+uv 0.13.13 found managed CPython 3.11.18 and 3.15.2. Selected 3.11.18 with a fresh .venv. No inherited site packages. See uv.lock and frontend/package-lock.json for exact dependency graphs.

@@ -1,0 +1,48 @@
+export type Point = [number, number];
+export type Zone = {
+  id?: number;
+  name: string;
+  kind: string;
+  dwell: number;
+  points: Point[];
+};
+export type Source = { id: string; name: string; demo: number };
+export type Session = {
+  id: string;
+  video: string;
+  status: string;
+  frames: number;
+  seconds: number;
+  fps: number | null;
+  ram: number | null;
+  latency: number | null;
+  error: string;
+  zones: string;
+  model: string;
+};
+export type Obs = {
+  id: number;
+  session: string;
+  video_name: string;
+  track: number | null;
+  time: number;
+  zone: string;
+  kind: string;
+  status: string;
+  explanation: string;
+  demo: number;
+  has_clip: number;
+};
+export type Config = {
+  model: string;
+  resolution: number;
+  confidence: number;
+  retention_days: number;
+  clips: boolean;
+  mask: boolean;
+  movement: boolean;
+};
+export type Summary = {
+  kinds: { kind: string; count: number }[];
+  reviews: { status: string; count: number }[];
+};

@@ -1,0 +1,12 @@
+[project]
+name="sentinel-local"
+version="1.0.0"
+requires-python=">=3.11,<3.12"
+dependencies=["fastapi>=0.115,<1","uvicorn","pydantic>=2,<3","sqlalchemy>=2,<3","opencv-python>=4.10,<5","numpy>=2","shapely>=2","av>=14","trackers>=2","supervision","python-multipart","psutil","onnxruntime","imageio-ffmpeg"]
+
+[dependency-groups]
+dev=["pytest","httpx","ruff"]
+
+[tool.pytest.ini_options]
+testpaths=["backend/tests"]
+pythonpath=["."]

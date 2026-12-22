@@ -1,0 +1,137 @@
+"""Evaluate both operating points against the identical fixed scene list."""
+
+from pathlib import Path
+import json
+import sys
+import hashlib
+import time
+import psutil
+from backend.app.core.settings import ROOT, defaults
+from backend.app.services.video import frames, demo
+from backend.app.vision.detection import YoloX
+from backend.app.vision.tracking import ByteTracker, Trails
+from backend.app.rules.engine import Spatial
+from backend.app.schemas.zone import Zone
+from backend.app.services.evaluation import box_metrics, event_metrics
+from backend.app.database.store import Store
+from tempfile import TemporaryDirectory
+from dataclasses import asdict
+import cv2
+from backend.app.services.output import Writer
+
+
+def evaluate(scenes, config):
+    detector = YoloX(config)
+    truth, pred, events, observed = [], [], [], []
+    duration = 0
+    count = 0
+    peak = 0
+    proc = psutil.Process()
+    start = time.perf_counter()
+    for row in scenes:
+        scene = row["scene"]
+        tracker = ByteTracker(config.confidence)
+        trails = Trails()
+        engine = Spatial(
+            [Zone.model_validate(z) for z in row.get("zones", [])],
+            movement=config.movement,
+        )
+        for b in row.get("boxes", []):
+            truth.append((scene, b["frame"], "person", b["xyxy"], b.get("track"), 1.0))
+        for e in row.get("events", []):
+            events.append(dict(e, scene=scene))
+        duration += row.get("duration", 0)
+        for i, (t, image) in enumerate(frames(Path(row["path"]))):
+            count += 1
+            h, w = image.shape[:2]
+            boxes = detector.analyze(image, tracking=True)[0]
+            tracked = tracker.update(boxes, w, h)
+            ids = {b.xyxy: b.id for b in tracked}
+            for b in boxes:
+                if b.score < config.confidence:
+                    continue
+                pred.append((scene, i, "person", b.xyxy, ids.get(b.xyxy), b.score))
+            for b in tracked:
+                trails.push(b, w, h, t)
+                obs = engine.update(b.id, t, b.foot(w, h))
+                observed.extend(dict(asdict(e), scene=scene) for e in obs)
+            trails.pixels(w, h, t)
+            peak = max(peak, proc.memory_info().rss / 1048576)
+    elapsed = time.perf_counter() - start
+    return dict(
+        confidence=config.confidence,
+        resolution=config.resolution,
+        frames=count,
+        boxes=len(pred),
+        fps=count / elapsed,
+        mean_ms=elapsed * 1000 / count,
+        peak_mib=peak,
+        gpu=None,
+        person=box_metrics(truth, pred) if all("boxes" in s for s in scenes) else None,
+        events=event_metrics(events, observed, duration)
+        if all("events" in s and s.get("duration", 0) > 0 for s in scenes)
+        else None,
+    )
+
+
+def split(rows):
+    ids = [s["scene"] for s in rows]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Use disjoint scene IDs")
+    test = [s for s in rows if s["split"] == "test"]
+    if not test:
+        raise ValueError("Missing held-out split")
+    return test
+
+
+def main():
+    with TemporaryDirectory() as folder:
+        if len(sys.argv) > 1:
+            path = Path(sys.argv[1])
+            scenes = split(json.loads(path.read_text(encoding="utf8")))
+            name = "held-out"
+        else:
+            p = Path(folder) / "smoke.mp4"
+            image = ROOT / "datasets/basketball1.png"
+            if image.exists():
+                name = "repeated OpenCV still"
+                out = Writer(p)
+                for i in range(12):
+                    out.add(i / 10, cv2.imread(str(image)))
+                out.close()
+            else:
+                name = "synthetic grid (real inference)"
+                demo(p)
+            scenes = [dict(scene="smoke", path=p)]
+        c = defaults()
+        model = hashlib.sha256((ROOT / c.model).read_bytes()).hexdigest()
+        report = dict(
+            source=name,
+            model=model,
+            scenes=len(scenes),
+            runs=[
+                evaluate(scenes, c.model_copy(update=dict(resolution=r)))
+                for r in (480, 640)
+            ],
+        )
+        data = json.dumps(report, indent=2)
+        print(data)
+        (
+            ROOT
+            / "reports"
+            / ("comparison.json" if name == "held-out" else "smoke.json")
+        ).write_text(data)
+        if name == "held-out":
+            db = Store(ROOT, recover=False)
+            db.write("insert or ignore into models values(:m,:p)", m=model, p=c.model)
+            db.write(
+                "insert into evaluations(model,report,created) values(:m,:r,:t)",
+                m=model,
+                r=data,
+                t=time.time(),
+            )
+            db.engine.dispose()
+
+
+if __name__ == "__main__":
+    main()

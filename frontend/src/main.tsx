@@ -1,0 +1,901 @@
+import Scenarios from "./components/Scenarios";
+import { RegionForm } from "./components/RegionForm";
+import { EditorVideo } from "./components/EditorVideo";
+import { createRoot } from "react-dom/client";
+import { useEffect, useRef, useState } from "react";
+import {
+  ScanEye,
+  MonitorPlay,
+  Waypoints,
+  History,
+  ChartColumn,
+  FlaskConical,
+  Settings,
+  Upload,
+  Video,
+  Play,
+  Pause,
+  Square,
+  Trash2,
+  Plus,
+  ChevronRight,
+  Focus,
+  ArrowUpRight,
+  ShieldCheck,
+} from "lucide-react";
+import { api, stamp } from "./services/api";
+import { useCamera } from "./hooks/camera";
+import Regions from "./components/Regions";
+import { lazy, Suspense } from "react";
+const Reports = lazy(() =>
+  import("./pages/Reports").then((m) => ({ default: m.Reports })),
+);
+import type { Zone, Source, Session, Obs, Config, Summary } from "./types";
+import "./style.css";
+const pages = [
+  "Monitoring",
+  "Zone Editor",
+  "Event History",
+  "Analytics",
+  "Model Evaluation",
+  "Settings",
+];
+const icons = [
+  MonitorPlay,
+  Waypoints,
+  History,
+  ChartColumn,
+  FlaskConical,
+  Settings,
+];
+const blank = (): Zone => ({ name: "", kind: "zone", points: [], dwell: 3 });
+const statuses = ["pending", "confirmed", "dismissed", "uncertain"];
+function App() {
+  const [page, go] = useState(0),
+    [videos, V] = useState<Source[]>([]),
+    [v, select] = useState(""),
+    [zones, Z] = useState<Zone[]>([]),
+    [draft, D] = useState(blank()),
+    [events, E] = useState<Obs[]>([]),
+    [sessions, S] = useState<Session[]>([]),
+    [selected, pick] = useState(0),
+    [filter, F] = useState(""),
+    [source, H] = useState(""),
+    [error, err] = useState(""),
+    [busy, B] = useState(false),
+    [ready, R] = useState<boolean>(),
+    [cfg, C] = useState<Config>(),
+    [summary, A] = useState<Summary>({ kinds: [], reviews: [] }),
+    [mode, M] = useState(false),
+    [results, L] = useState([]),
+    [saved, save] = useState(false),
+    [tick, T] = useState(0),
+    [raw, U] = useState(false);
+  const [objectReady, objects] = useState(false);
+  const [sampleReady, sample] = useState(false);
+  const [reviewKnives, review] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const vid = videos.find((x) => x.id === v),
+    run = sessions.find((x) => x.video === v),
+    active = sessions.find((x) =>
+      ["running", "paused", "stopping"].includes(x.status),
+    ),
+    running = !!active && active.video === v;
+  const url = "/videos/" + v;
+  const latest = useRef(0);
+  const sourceLabel = (video: Source) =>
+    videos.some((other) => other.id !== video.id && other.name === video.name)
+      ? video.name + " · " + video.id.slice(0, 6)
+      : video.name;
+  const [loaded, load] = useState("");
+  const changed =
+    run &&
+    loaded === v &&
+    JSON.stringify(JSON.parse(run.zones)) !== JSON.stringify(zones);
+
+  async function refresh() {
+    const request = ++latest.current;
+    const [vs, ss, es, h] = await Promise.all([
+      api<Source[]>("/videos"),
+      api("/sessions"),
+      api("/events"),
+      api("/health"),
+    ]);
+    if (request !== latest.current) return;
+    V(vs);
+    S(ss);
+    E(es);
+    R(h.ready);
+    objects(h.objects);
+    sample(h.sample);
+    select((prev) => {
+      const id = prev || sessionStorage.getItem("sentinel.source");
+      return vs.find((video) => video.id === id)?.id || vs[0]?.id || "";
+    });
+    T(Date.now());
+  }
+  async function act(fn: () => Promise<unknown>) {
+    err("");
+    B(true);
+    try {
+      await fn();
+      await refresh();
+    } catch (e) {
+      err(String(e));
+    } finally {
+      B(false);
+    }
+  }
+  useEffect(() => {
+    act(async () => C(await api("/config")));
+  }, []);
+  useEffect(() => {
+    if (!active) return;
+    const interval = setInterval(
+      () => refresh().catch((e) => err(String(e))),
+      550,
+    );
+    return () => clearInterval(interval);
+  }, [active?.id]);
+  useEffect(() => {
+    let current = true;
+    if (v) sessionStorage.setItem("sentinel.source", v);
+    review(false);
+    load("");
+    Z([]);
+    D(blank());
+    U(false);
+    if (v)
+      api(url + "/zones")
+        .then((z) => {
+          if (current) {
+            Z(z);
+            load(v);
+          }
+        })
+        .catch((e) => err(String(e)));
+    return () => {
+      current = false;
+    };
+  }, [v]);
+  useEffect(() => {
+    if (page === 3 || page === 4) {
+      api("/analytics?demo=" + mode)
+        .then(A)
+        .catch((e) => err(String(e)));
+      api("/evaluations")
+        .then(L)
+        .catch((e) => err(String(e)));
+    }
+  }, [page, mode, events.length]);
+  function upload(file?: File, scenario = "grid") {
+    act(async () => {
+      const data = new FormData();
+      if (file) data.append("file", file);
+      const item = await api(
+        file ? "/videos" : "/demo?scenario=" + scenario,
+        "POST",
+        file ? data : undefined,
+      );
+      select(item.id);
+    });
+  }
+  const { stream, capture } = useCamera(upload);
+  const list = events.filter((e) =>
+    page === 0
+      ? e.session === run?.id
+      : (!filter || filter === e.status) &&
+        (!source ||
+          sessions.some((s) => s.id === e.session && s.video === source)),
+  );
+  const event = list.find((x) => x.id === selected) || list[0];
+  const editor = page === 1;
+  const output =
+    !editor &&
+    !raw &&
+    !changed &&
+    run?.frames &&
+    ["completed", "stopped"].includes(run.status);
+  const controls = (
+    <div className="row">
+      <button onClick={() => upload()} disabled={busy}>
+        Synthetic demo
+      </button>
+      <button
+        onClick={() => capture().catch((e) => err(String(e)))}
+        disabled={busy}
+      >
+        <Video />
+        {stream ? "Finish recording" : "Camera"}
+      </button>
+      <button
+        className="primary"
+        onClick={() => input.current?.click()}
+        disabled={busy}
+      >
+        <Upload />
+        Upload video
+      </button>
+    </div>
+  );
+  const cards = (
+    <div className="cards">
+      {list.length ? (
+        list.map((e) => (
+          <button
+            key={e.id}
+            className={
+              "card " + (page === 2 && event.id === e.id ? "chosen" : "")
+            }
+            onClick={() => {
+              pick(e.id);
+              if (!page) {
+                F("");
+                H("");
+                go(2);
+              }
+            }}
+          >
+            <span className="dot" />
+            <div>
+              <b>{e.kind}</b>
+              <small>
+                {e.zone}
+                {e.track !== null ? " #" + e.track : ""}
+                {e.demo ? " / Demo" : ""}
+              </small>
+            </div>
+            <div className="right">
+              {stamp(e.time)}
+              <small>{e.status}</small>
+            </div>
+          </button>
+        ))
+      ) : (
+        <div className="empty">
+          <ShieldCheck />
+          <h3>No observations</h3>
+          <p>
+            {page === 0
+              ? run?.status === "completed"
+                ? "No events were recorded. The detector can miss people and objects. Review the source video."
+                : "New events from this run will appear here."
+              : "Try another filter or analyze a recording."}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+  return (
+    <>
+      <input
+        hidden
+        type="file"
+        accept="video/*,.mpg,.mpeg"
+        ref={input}
+        onChange={(e) => {
+          if (e.target.files?.[0]) upload(e.target.files[0]);
+          e.target.value = "";
+        }}
+      />
+      <aside>
+        <div className="brand">
+          <ScanEye /> SENTINEL
+        </div>
+        <small>Workspace</small>
+        <nav>
+          {pages.map((p, i) => {
+            const Icon = icons[i];
+            return (
+              <button
+                key={p}
+                className={page === i ? "chosen" : ""}
+                onClick={() => {
+                  go(i);
+                  err("");
+                }}
+              >
+                <Icon />
+                {p}
+              </button>
+            );
+          })}
+        </nav>
+        <footer>
+          <span className="dot" /> Local workspace
+          <small>CPU · Private storage</small>
+          <a href="/docs" target="_blank">
+            API reference <ArrowUpRight />
+          </a>
+        </footer>
+      </aside>
+      <main>
+        <header>
+          <div>
+            <small>Perimeter observation lab</small>
+            <h1>{pages[page]}</h1>
+          </div>
+          {page < 2 ? (
+            controls
+          ) : (
+            <span className="pill">
+              {ready
+                ? "YOLOX · CPU"
+                : ready === false
+                  ? "Model unavailable"
+                  : "Connecting…"}
+            </span>
+          )}
+        </header>
+        {stream && (
+          <article>
+            <video
+              autoPlay
+              muted
+              ref={(el) => {
+                if (el) el.srcObject = stream;
+              }}
+            />
+            <button onClick={() => capture().catch((e) => err(String(e)))}>
+              Stop camera and save
+            </button>
+          </article>
+        )}
+        {page === 0 && (
+          <Scenarios
+            load={(id) => upload(undefined, id)}
+            disabled={busy || !!active || !!stream}
+            kitchen={objectReady && sampleReady}
+            movement={cfg?.movement ?? true}
+          />
+        )}
+        {busy && <progress />}
+        {error && (
+          <p role="alert">
+            {error} <button onClick={() => err("")}>Dismiss</button>
+          </p>
+        )}
+        {page < 2 && (
+          <>
+            <div className="toolbar">
+              <div className="row">
+                <select
+                  aria-label="Recording"
+                  disabled={busy}
+                  value={v}
+                  onChange={(e) => select(e.target.value)}
+                >
+                  {!videos.length && <option>No recordings</option>}
+                  {videos.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {sourceLabel(a)}
+                    </option>
+                  ))}
+                </select>
+                {vid && (
+                  <button
+                    title="Delete recording and all related data"
+                    disabled={running}
+                    onClick={() => {
+                      if (
+                        confirm(
+                          "Delete this source, runs, reviews and evidence?",
+                        )
+                      )
+                        act(async () => {
+                          await api(url, "DELETE");
+                          if (source === v) H("");
+                          select(videos.find((x) => x.id !== v)?.id || "");
+                        });
+                    }}
+                  >
+                    <Trash2 />
+                  </button>
+                )}
+              </div>
+              <span className="pill">
+                {vid?.demo === 2
+                  ? "Demo / YOLOX knife review"
+                  : vid?.demo
+                    ? "Synthetic · Mock detections"
+                    : ready
+                      ? "YOLOX · CPU"
+                      : ready === false
+                        ? "Missing weights"
+                        : "Connecting…"}
+              </span>
+            </div>
+            {!editor && vid?.demo === 0 && (
+              <label className="knife-toggle">
+                <input
+                  type="checkbox"
+                  disabled={!objectReady || running || busy}
+                  checked={objectReady && reviewKnives}
+                  onChange={(e) => review(e.target.checked)}
+                />
+                Experimental knife review for this run{" "}
+                {objectReady
+                  ? "(controlled footage only, can miss visible knives)"
+                  : "(verified model unavailable)"}
+              </label>
+            )}
+            {!editor && vid?.demo === 2 && (
+              <p>
+                Object-only demonstration.{" "}
+                <a
+                  className="inline"
+                  href="https://commons.wikimedia.org/wiki/File:Santoku_knife.jpg"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Santoku knife by Plonk420
+                </a>
+                , repeated as video under{" "}
+                <a
+                  className="inline"
+                  href="https://creativecommons.org/licenses/by-sa/2.5/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  CC BY-SA 2.5
+                </a>
+                . Review the object without attributing it to a person.
+              </p>
+            )}
+            {!editor && changed && (
+              <p>
+                Regions have changed.{" "}
+                {running
+                  ? "The active run uses its original regions."
+                  : "The preview shows the updated regions. The event feed still shows the previous run."}{" "}
+                Start a new run to apply changes.
+              </p>
+            )}
+            {run?.error && <p role="alert">{run.error}</p>}
+            <div className="split">
+              <section>
+                <article className="screen">
+                  <div className="toolbar">
+                    <h2>
+                      <Focus />
+                      {editor
+                        ? "Region canvas"
+                        : output
+                          ? "Annotated output"
+                          : running
+                            ? "Analysis preview"
+                            : "Source preview"}
+                    </h2>
+                    <span className="state">
+                      {editor ? zones.length + " saved" : run?.status || "Idle"}
+                    </span>
+                  </div>
+                  {!vid ? (
+                    <div className="grid">
+                      <div className="target">
+                        <ScanEye />
+                      </div>
+                      <h2>Choose a recording</h2>
+                      <p>
+                        Upload authorized footage or explore the synthetic walk.
+                      </p>
+                      <button onClick={() => upload()} disabled={busy}>
+                        <Play />
+                        Run demo setup
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="stage">
+                      {editor ? (
+                        <EditorVideo
+                          key={v}
+                          src={"/api" + url + "/media"}
+                          draft={draft}
+                          zones={zones}
+                          set={busy ? undefined : D}
+                        />
+                      ) : (
+                        <div className="frame">
+                          {!editor && running && run?.frames ? (
+                            <img
+                              alt="Tracked frame"
+                              src={
+                                "/api/sessions/" + run.id + "/preview?t=" + tick
+                              }
+                            />
+                          ) : (
+                            <video
+                              key={v + String(output) + page}
+                              controls
+                              playsInline
+                              preload="auto"
+                              src={
+                                "/api" +
+                                (output
+                                  ? "/sessions/" + run?.id + "/output"
+                                  : url + "/media")
+                              }
+                              onError={() =>
+                                err(
+                                  "Browser preview unavailable. Use H.264 MP4 or WebM.",
+                                )
+                              }
+                            />
+                          )}
+                          <Regions
+                            zones={
+                              !editor && (running || output) && run
+                                ? JSON.parse(run.zones)
+                                : zones
+                            }
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {!editor ? (
+                    <div className="toolbar">
+                      <div className="row">
+                        <button
+                          className="primary"
+                          disabled={
+                            !vid ||
+                            !!active ||
+                            busy ||
+                            (!ready && vid.demo !== 1) ||
+                            (vid.demo === 2 && !objectReady)
+                          }
+                          onClick={() =>
+                            act(async () => {
+                              U(false);
+                              await api(
+                                url +
+                                  "/sessions" +
+                                  (vid?.demo === 0 &&
+                                  reviewKnives &&
+                                  objectReady
+                                    ? "?knife_review=true"
+                                    : ""),
+                                "POST",
+                              );
+                            })
+                          }
+                        >
+                          <Play />
+                          Start
+                        </button>
+                        <button
+                          disabled={!running || active?.status === "stopping"}
+                          onClick={() =>
+                            act(() =>
+                              api(
+                                "/sessions/" +
+                                  run?.id +
+                                  "/" +
+                                  (run?.status === "paused"
+                                    ? "resume"
+                                    : "pause"),
+                                "POST",
+                              ),
+                            )
+                          }
+                        >
+                          <Pause />
+                          {run?.status === "paused" ? "Resume" : "Pause"}
+                        </button>
+                        <button
+                          disabled={!running}
+                          onClick={() =>
+                            act(() =>
+                              api("/sessions/" + run?.id + "/stop", "POST"),
+                            )
+                          }
+                        >
+                          <Square />
+                          Stop
+                        </button>
+                      </div>
+                      {run?.frames &&
+                      !changed &&
+                      ["completed", "stopped"].includes(run.status) ? (
+                        <button onClick={() => U(!raw)}>
+                          {raw ? "Show output" : "Show source"}
+                        </button>
+                      ) : (
+                        <span>{stamp(run?.seconds || 0)}</span>
+                      )}
+                    </div>
+                  ) : (
+                    <p>
+                      Click to add vertices or drag to draw a rectangle or line.
+                      Drag a handle to adjust.
+                    </p>
+                  )}
+                </article>
+                {!editor && (
+                  <div className="stats">
+                    {[
+                      ["Frames", run?.frames],
+                      ["Processing FPS", run?.fps?.toFixed(1)],
+                      [
+                        "Tracks in events",
+                        new Set(
+                          list
+                            .filter((e) => e.track !== null)
+                            .map((e) => e.track),
+                        ).size,
+                      ],
+                      [
+                        "Pending review",
+                        list.filter((e) => e.status === "pending").length,
+                      ],
+                    ].map(([name, n]) => (
+                      <article key={name}>
+                        <small>{name}</small>
+                        <strong>{run ? (n ?? "—") : "—"}</strong>
+                      </article>
+                    ))}
+                  </div>
+                )}
+                <article>
+                  <div className="toolbar">
+                    <h2>Saved regions</h2>
+                    <button
+                      onClick={() => {
+                        D(blank());
+                        go(1);
+                      }}
+                    >
+                      <Plus />
+                      {editor ? "New region" : "Edit zones"}
+                    </button>
+                  </div>
+                  {zones.length ? (
+                    zones.map((z) => (
+                      <div className="toolbar" key={z.id}>
+                        <span>
+                          {z.name} · {z.kind}{" "}
+                          {z.kind !== "line" && "· " + z.dwell + "s"}
+                        </span>
+                        <div className="row">
+                          <button
+                            onClick={() => {
+                              D(z);
+                              go(1);
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            title="Delete region"
+                            disabled={busy}
+                            onClick={() =>
+                              act(async () => {
+                                Z(await api(url + "/zones/" + z.id, "DELETE"));
+                                U(true);
+                                if (draft.id === z.id) D(blank());
+                              })
+                            }
+                          >
+                            <Trash2 />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p>
+                      Add a polygon or line to observe entries, exits and
+                      crossings.
+                    </p>
+                  )}
+                </article>
+              </section>
+              {editor ? (
+                <RegionForm
+                  key={v}
+                  draft={draft}
+                  change={D}
+                  zones={zones}
+                  url={vid ? url : ""}
+                  commit={(next) => {
+                    Z(next);
+                    U(true);
+                  }}
+                  back={() => go(0)}
+                  busy={busy}
+                  lock={B}
+                />
+              ) : (
+                <article>
+                  <div className="toolbar">
+                    <h2>Event feed</h2>
+                    <span className="pill">{list.length}</span>
+                  </div>
+                  {cards}
+                  <button
+                    onClick={() => {
+                      H(v);
+                      F("");
+                      go(2);
+                    }}
+                  >
+                    Review history <ChevronRight />
+                  </button>
+                </article>
+              )}
+            </div>
+          </>
+        )}
+        {page === 2 && (
+          <>
+            <div className="row">
+              <select
+                aria-label="Review status"
+                value={filter}
+                onChange={(e) => F(e.target.value)}
+              >
+                <option value="">All decisions</option>
+                {statuses.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+              <select
+                aria-label="Event recording"
+                value={source}
+                onChange={(e) => H(e.target.value)}
+              >
+                <option value="">All recordings</option>
+                {videos.map((x) => (
+                  <option value={x.id} key={x.id}>
+                    {sourceLabel(x)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="split reverse">
+              <article>
+                <h2>Observations · {list.length}</h2>
+                {cards}
+              </article>
+              <article>
+                {event ? (
+                  <>
+                    <h2>
+                      {event.kind} · {event.zone}
+                    </h2>
+                    <p>
+                      {event.video_name} · {stamp(event.time)} · Run{" "}
+                      {event.session.slice(0, 7)}
+                    </p>
+                    <img
+                      alt="Evidence snapshot"
+                      src={"/api/events/" + event.id + "/evidence"}
+                    />
+                    {!!event.has_clip && (
+                      <video
+                        controls
+                        src={"/api/events/" + event.id + "/evidence?clip=true"}
+                      />
+                    )}
+                    <p>{event.explanation}</p>
+                    <h3>Human review</h3>
+                    <div className="row">
+                      {statuses.map((s) => (
+                        <button
+                          key={s}
+                          className={s === event.status ? "chosen" : ""}
+                          onClick={() =>
+                            act(() =>
+                              api("/events/" + event.id, "PUT", { status: s }),
+                            )
+                          }
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p>Select an observation to inspect evidence.</p>
+                )}
+              </article>
+            </div>
+          </>
+        )}
+        {(page === 3 || page === 4) && (
+          <Suspense fallback={<progress />}>
+            <Reports
+              {...{
+                summary,
+                sessions,
+                videos,
+                evaluation: page === 4,
+                mode,
+                setMode: M,
+                results,
+              }}
+            />
+          </Suspense>
+        )}
+        {page === 5 && cfg && (
+          <div className="split">
+            <article className="form" onChange={() => save(false)}>
+              <h2>Analysis defaults</h2>
+              {(
+                ["model", "confidence", "resolution", "retention_days"] as const
+              ).map((k, i) => (
+                <label key={k}>
+                  {
+                    [
+                      "Local model path",
+                      "Minimum confidence (0.1–1)",
+                      "Processing resolution (160–640)",
+                      "Retention days · purged at startup",
+                    ][i]
+                  }
+                  <input
+                    type={i ? "number" : "text"}
+                    step="any"
+                    value={cfg[k]}
+                    onChange={(e) =>
+                      C({ ...cfg, [k]: i ? +e.target.value : e.target.value })
+                    }
+                  />
+                </label>
+              ))}
+              {(["clips", "mask", "movement"] as const).map((k, i) => (
+                <label key={k}>
+                  <input
+                    type="checkbox"
+                    checked={cfg[k]}
+                    onChange={() => C({ ...cfg, [k]: !cfg[k] })}
+                  />
+                  {
+                    [
+                      "Store short evidence clips",
+                      "Pixelate derived video and snapshots",
+                      "Observe turns, repeat visits and stationary periods in restricted zones",
+                    ][i]
+                  }
+                </label>
+              ))}
+              <button
+                className="primary"
+                onClick={() =>
+                  act(async () => {
+                    C(await api("/config", "PUT", cfg));
+                    save(true);
+                  })
+                }
+              >
+                Save settings
+              </button>
+              {saved && <p>Saved for future runs.</p>}
+            </article>
+            <article>
+              <h2>Research modules</h2>
+              <p>Person · YOLOX {ready ? "available" : "missing"}</p>
+              <p>
+                Experimental knife review{" "}
+                {objectReady
+                  ? "available on Monitoring"
+                  : "requires verified YOLOX weights"}
+                . Uses the COCO knife class. Ordinary kitchen utensils can
+                match.
+              </p>
+              <button disabled>
+                Weapon-like candidates / Specialist model unavailable
+              </button>
+              <p>No firearm, possession or intent classification.</p>
+              <p>
+                Original recordings stay local and unmasked. Delete a recording
+                to remove its derived data.
+              </p>
+            </article>
+          </div>
+        )}
+      </main>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

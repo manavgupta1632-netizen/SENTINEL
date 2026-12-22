@@ -1,0 +1,75 @@
+# SENTINEL — AI-Powered Perimeter Surveillance and Intrusion Detection System
+
+A single-user research application for local, authorized video analysis. Events describe observed movement. A reviewer decides whether the observation is supported. There is no identity matching, intent scoring, enforcement or dispatch.
+
+## Version 1.0 prototype
+
+Open Monitoring, select one of the five scenario buttons and press Start. The first four generate synthetic trajectories and install their own editable regions. Knife candidate runs verified YOLOX on a licensed kitchen-object still. Choose any event card to inspect evidence and save a review. [Scenario guide](docs/DEMONSTRATION.md)
+
+For a fresh checkout, fetch the optional object sample with `uv run --locked python -m scripts.sample` after installation. Without the sample the other demos and normal analysis remain available. For an authorized staged recording use Upload video, optionally enable Experimental knife review, then start. The object class covers kitchen knives. There is no firearm identification, ownership association or armed-person classification.
+
+## Run this workspace
+
+From PowerShell in this directory run `.\start.cmd` and open [Monitoring](http://127.0.0.1:8000). Stop with Ctrl+C. The built UI and Python API share a loopback port. Use one instance. If already running, open the link directly.
+
+Choose **Synthetic demo**, open **Zone Editor**, draw a polygon over the middle of the grid, save and start. The demo uses simulated detections. See the [walkthrough](docs/DEMONSTRATION.md) and [user manual](docs/USER_MANUAL.md).
+
+## Fresh installation
+
+Use 64-bit Windows with PowerShell or a recent x86-64 Linux desktop, uv, Node 24 with npm and Chrome. Windows was tested. On Debian/Ubuntu install libgl1 and libglib2.0-0 if missing. The project has no GPU requirement. Run from the repository root. Network access is needed for initial dependencies and assets. Review [model and dependency choices](docs/DECISIONS.md).
+
+Windows PowerShell
+
+```powershell
+uv python install 3.11
+uv venv --python 3.11
+uv sync --locked
+.\.venv\Scripts\python.exe scripts/model.py
+npm.cmd --prefix frontend ci --ignore-scripts
+npm.cmd --prefix frontend run build
+.\start.cmd
+```
+
+Linux
+
+```bash
+uv python install 3.11
+uv venv --python 3.11
+uv sync --locked
+.venv/bin/python scripts/model.py
+npm --prefix frontend ci --ignore-scripts
+npm --prefix frontend run build
+.venv/bin/python start.py
+```
+
+The model is optional for the synthetic demonstration. The download script checks SHA-256 and refuses to overwrite a different model. The browser never sends recordings to a model service. Settings and results persist locally. **Startup removes sources older than the configured retention period**, initially 30 days. Keep original research files outside the application's uploads folder.
+
+## Development and verification
+
+For commands below use `uv run --locked python` as shown, or use the environment's Python directly. In PowerShell use npm.cmd if script execution is restricted.
+
+```bash
+uv run --locked python -m uvicorn backend.app.api.main:app --host 127.0.0.1 --port 8000
+# Separate terminal for Vite development only
+npm --prefix frontend run dev
+```
+
+Open http://127.0.0.1:5173 for Vite. Rebuild before testing or using start.py. The browser test starts its own temporary service on 8793. To include optional OpenCV smoke checks on a clean checkout, fetch the public sample as described in [Dataset](docs/DATASET.md).
+
+```bash
+uv run --locked python -m pytest -q
+npm --prefix frontend run build
+npm --prefix frontend test
+uv run --locked python -m scripts.evaluate
+uv run --locked python -m scripts.export
+```
+
+The evaluation command writes reports/smoke.json. Export writes reports/summary.json with aggregate counts and run statistics, excluding file names and media. Review before sharing. For a labelled comparison use `uv run --locked python -m scripts.evaluate datasets/manifest.json`. See [the evaluation protocol](docs/EVALUATION.md).
+
+## Project index
+
+[Architecture and database](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Environment](docs/ENVIRONMENT.md) · [Progress](docs/PROGRESS.md) · [Testing](docs/TEST_REPORT.md) · [Comparison](docs/MODEL_COMPARISON.md) · [Limitations](docs/KNOWN_LIMITATIONS.md) · [Optional research inputs](docs/MANUAL_TASKS.md)
+
+## Surveillance recording tests
+
+See [CCTV results and replay guide](docs/CCTV_TESTS.md) for the original MPEG versus MP4 comparison and the failed 19-image knife check. The object module is experimental and missed every labelled knife in that exercise.

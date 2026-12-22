@@ -1,0 +1,1 @@
+{"model":"weights/yolox.onnx","confidence":0.45,"resolution":640,"retention_days":30,"clips":false,"mask":false,"movement":true}
