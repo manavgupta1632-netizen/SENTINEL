@@ -1,4 +1,7 @@
 # SENTINEL PROGRESS
+
+See the [V1.1 reliability report](RELIABILITY.md) for the current measurements, scope and outstanding checks. Earlier checkpoints below describe the version tested at the time.
+
 - [x] Environment
 - [x] Detection
 - [x] Tracking
@@ -182,3 +185,16 @@
 - Next phase — optional held-out evaluation when annotations are available. Advanced features deferred.
 - [x] Real CCTV development checks, MPEG playback and original frame analysis, ByteTrack second-stage matching and timestamp fallback. See CCTV_TESTS.md.
 - [ ] Continuous positive knife CCTV test remains unavailable. Current model missed all 19 DaSCI examples.
+- [x] Additional six CAVIAR views and OpenCV playback test. See CCTV_TESTS.md for missed and unmatched events.
+- [x] Three physical fence demos, original MOV comparison and three additional lobby excerpts tested. Repeated fence alerts and missed dwell events remain open.
+
+## V1.1 · Reliability branch
+
+- [x] Frozen 38-event baseline, CPU detector comparison and confidence sweep
+- [x] Timestamp-aware tracking and edge stability checks
+- [x] Incident migration, transactional review, timeline evidence and analytics
+- [x] Four guided scenarios with experimental object controls hidden
+- [x] Separate recording check, backend and browser verification, documentation
+- [ ] Improve low coverage of distant people and prolonged visits. Evaluate on independent sites with manual event labels before any broader accuracy claim.
+
+Results and reproduction steps are in [RELIABILITY.md](RELIABILITY.md). New site validation remains optional under DATA-01. No GitHub release was requested.

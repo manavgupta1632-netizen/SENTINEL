@@ -1,6 +1,6 @@
-# Version 1.0 demonstration script
+# Version 1.1 demonstration script
 
-On Monitoring select a scenario and press Start. Let processing finish. Inspect the event feed and open a card to review the snapshot. Use Event History to revisit a decision. No special configuration is needed with default settings.
+On Monitoring select a scenario and press Start. Let processing finish. Inspect the incident feed and open a card to review the snapshot. Use Event History to revisit a decision. No special configuration is needed with default settings.
 
 | Scenario | Input | Expected observations |
 |---|---|---|
@@ -8,9 +8,8 @@ On Monitoring select a scenario and press Start. Let processing finish. Inspect 
 | Border crossing | Synthetic track through a finite line | One crossing with image direction |
 | Loitering | Synthetic stop inside No entry | Entry, presence after 2 s, stationary after 3 s of little movement, exit |
 | Fence region | Synthetic walk through a narrow strip | Fence entry and fence exit |
-| Knife candidate | Licensed Santoku still with real inference | One pending object candidate. Inspect and dismiss the ordinary kitchen context. |
 
-Movement observations must be enabled in Settings for turns, visits and stationary events. A virtual crossing says nothing about permission. A fence strip does not establish contact with a physical fence. The object example does not include a person or demonstrate possession.
+Movement observations must be enabled in Settings for turns, visits and stationary events. A virtual crossing says nothing about permission. A fence strip does not establish contact with a physical fence. Choose Fence region to see entry and exit on one timeline. Select each row before reviewing the incident. The experimental object scenario is hidden.
 
 ## Custom synthetic exercise
 

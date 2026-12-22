@@ -1,5 +1,8 @@
 # CPU comparison
 
+See the [V1.1 reliability report](RELIABILITY.md) for the current measurements, scope and outstanding checks. Earlier checkpoints below describe the version tested at the time.
+
+
 One OpenCV basketball still repeated as twelve encoded frames. Both configurations used identical frames, four ONNX intra-op threads, person confidence 0.45, NMS IoU 0.45 and a static 640×640 network. The shorter input was padded. See reports/smoke.json for this local run.
 
 | Source long edge | Frames | Box count | FPS | Mean ms/frame | Peak RSS MiB |

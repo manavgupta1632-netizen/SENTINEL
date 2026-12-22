@@ -37,6 +37,7 @@ class Visit:
     side: bool
     start: float
     reported: bool = False
+    pending_since: float | None = None
 
 
 class Spatial:
@@ -63,7 +64,19 @@ class Spatial:
             side = g.side(p)
             if side is None:
                 continue
-            v = Visit(t, p, side, t)
+            start = t
+            if old:
+                if old.side == side:
+                    old.pending_since = None
+                elif z.kind == "zone":
+                    # Require a second observation near the edge. A decisive
+                    # crossing still takes effect immediately, even at low FPS.
+                    if old.pending_since is None:
+                        old.pending_since = t
+                    if g.edge_distance(p) < 0.015 and t - old.pending_since < 0.12:
+                        continue
+                    start = old.pending_since
+            v = Visit(t, p, side, start)
             if side and not g.line and old and old.side:
                 v.start, v.reported = old.start, old.reported
                 if not v.reported and t - v.start + 1e-8 >= z.dwell:
@@ -103,7 +116,7 @@ class Spatial:
                     e.explanation += (
                         " This records simulated fence-region occupancy only."
                     )
-                if self.dedup.accept(e):
+                if z.kind == "fence" or self.dedup.accept(e):
                     events.append(e)
         if self.patterns:
             self.patterns.update(track, t, p, self, events)

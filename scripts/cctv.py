@@ -92,11 +92,11 @@ def produce(name, dest):
     return expected
 
 
-def analyze(c, name, path):
+def analyze(c, name, path, zones=None):
     v = c.post("/api/videos", files={"file": (path.name, path.read_bytes())})
     v.raise_for_status()
     prefix = "/api/videos/" + v.json()["id"]
-    for zone in CASES[name][-1]:
+    for zone in CASES[name][-1] if zones is None else zones:
         c.post(prefix + "/zones", json=zone.model_dump()).raise_for_status()
     r = c.post(prefix + "/sessions?knife_review=true")
     r.raise_for_status()

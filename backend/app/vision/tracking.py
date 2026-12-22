@@ -7,7 +7,9 @@ from .detection import Box
 
 
 class Tracker(Protocol):
-    def update(self, boxes: list[Box], w: int, h: int) -> list[Box]: ...
+    def update(
+        self, boxes: list[Box], w: int, h: int, timestamp: float | None = None
+    ) -> list[Box]: ...
 
 
 class Trails:
@@ -34,14 +36,14 @@ class ByteTracker:
             lost_track_buffer=15,
         )
 
-    def update(self, boxes, w, h):
+    def update(self, boxes, w, h, timestamp=None):
         scale = np.array([w, h, w, h]) / 1000
         d = sv.Detections(
             xyxy=np.array([b.xyxy for b in boxes], float).reshape(-1, 4) / scale,
             confidence=np.array([b.score for b in boxes]),
             class_id=np.zeros(len(boxes), int),
         )
-        r = self.engine.update(d)
+        r = self.engine.update(d, timestamp=timestamp)
         return [
             Box(tuple(map(int, np.round(coords * scale))), float(score), int(i))
             for coords, score, i in zip(r.xyxy, r.confidence, r.tracker_id)

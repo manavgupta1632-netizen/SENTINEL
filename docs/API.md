@@ -36,3 +36,7 @@ Video and session keys are server-generated UUID hex strings. Status 409 indicat
 
 POST /api/demo?scenario=knife constructs a short local video from the verified still. Source demo values are 0 for recordings, 1 for synthetic motion and 2 for the licensed still. Analytics groups 1 and 2 under demos. The aggregate export uses the keys recordings and demos. Object events use null track. The session config records the chosen knife_review flag, which is set per run. POST /api/videos/{v}/sessions?knife_review=true requires the verified model. No object check is applied to synthetic tracks.
 MPEG program and elementary streams with .mpg or .mpeg suffix are accepted. The original is analyzed locally while /media returns a converted silent MP4 preview.
+
+## Incident review in 1.1
+
+GET /api/incidents accepts optional session and status. Each record has id, status and a chronological timeline of event objects. Use the event ID for evidence. PUT /api/incidents/{id} takes a JSON body such as `{"status":"confirmed","last_event":12}`. Supply the last timeline event ID you reviewed. A stale ID returns 409 and a missing incident returns 404. Reload and review new evidence. The individual event endpoints remain available. Analytics reports raw observations by kind and incident totals by review status. Research-only object endpoints are absent from the main demonstration.

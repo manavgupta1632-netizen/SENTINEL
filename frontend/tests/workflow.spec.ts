@@ -46,7 +46,7 @@ test("demo to reviewed evidence and upload", async ({ page, request }) => {
   await expect(page.locator(".recharts-surface").first()).toBeVisible();
   await click("Model Evaluation");
   await click("Settings");
-  await expect(page.getByText(/Weapon-like/)).toBeDisabled();
+  await expect(page.getByText(/Weapon-like|Experimental knife/)).toHaveCount(0);
   await click("Monitoring");
   const v = (await (await request.get("/api/videos")).json())[0];
   const buffer = await (
@@ -77,7 +77,8 @@ test("demo to reviewed evidence and upload", async ({ page, request }) => {
   );
 });
 
-test.afterAll(async ({ request }) => {
+test.afterAll(async ({ request }, info) => {
+  if (info.status !== "passed") return;
   await request.post("/__finish");
 });
 test("unnamed regions, validation, editing and persistence", async ({
@@ -171,22 +172,20 @@ test("preset workflow across all available scenarios", async ({
 }) => {
   test.setTimeout(150000);
   await page.goto("/");
-  const health = await (await request.get("/api/health")).json();
+  await expect(page.locator(".presets button")).toHaveCount(4);
+  await expect(
+    page.getByText(/knife candidate|experimental knife/i),
+  ).toHaveCount(0);
   const scenarios = [
     ["Restricted movement", "repeated turns", "repeat visit"],
     ["Border crossing", "crossing"],
     ["Loitering", "presence", "stationary"],
     ["Fence region", "fence entry", "fence exit"],
-    ["Knife candidate", "knife candidate"],
   ];
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   for (const [name, ...events] of scenarios) {
     const button = page.locator(".presets button").filter({ hasText: name });
-    if (name === "Knife candidate" && (!health.objects || !health.sample)) {
-      await expect(button).toBeDisabled();
-      continue;
-    }
     await button.click();
     await expect(
       page.getByRole("button", { name: "Start", exact: true }),
@@ -195,26 +194,28 @@ test("preset workflow across all available scenarios", async ({
     await expect(page.getByText("completed", { exact: true })).toBeVisible({
       timeout: 40000,
     });
-    for (const kind of events)
-      await expect(
-        page
-          .locator(".card b")
-          .getByText(kind, { exact: true })
-          .or(
-            page
-              .locator(".card b")
-              .filter({ hasText: new RegExp("^" + kind + "$") }),
-          )
-          .first(),
-      ).toBeVisible();
-    if (name === "Knife candidate") {
+    if (name !== "Restricted movement")
       await expect(page.locator(".card")).toHaveCount(1);
-      await page.locator(".card").click();
-      await expect(page.getByText(/No person, ownership/)).toBeVisible();
+    await click("Review history");
+    if (name === "Restricted movement")
+      await expect(page.locator(".card").first()).toContainText("entry");
+    for (const kind of events) {
+      if (name === "Restricted movement" && kind === "repeated turns")
+        await page.locator(".card").nth(1).click();
+      if (name === "Restricted movement" && kind === "repeat visit")
+        await page.locator(".card").first().click();
+      const item = page.locator(".timeline button").filter({ hasText: kind });
+      await item.first().click();
+      await expect(item.first()).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByAltText("Evidence snapshot")).toBeVisible();
+    }
+    if (name === "Fence region") {
+      await expect(page.locator(".timeline button")).toHaveCount(2);
       await click("dismissed");
       await expect(
-        page.getByRole("button", { name: "dismissed", exact: true }),
-      ).toHaveClass(/chosen/);
+        page.locator(".timeline small").filter({ hasText: "dismissed" }),
+      ).toHaveCount(2);
     }
+    await click("Monitoring");
   }
 });

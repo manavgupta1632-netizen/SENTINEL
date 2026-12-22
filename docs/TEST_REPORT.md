@@ -1,4 +1,7 @@
 # SENTINEL TEST_REPORT
+
+See the [V1.1 reliability report](RELIABILITY.md) for the current measurements, scope and outstanding checks. Earlier checkpoints below describe the version tested at the time.
+
 Phase 1 OpenCV basketball repeated five frames, 10 boxes, 6.76 processing FPS including encode, excluding model load. Reproduce with python -m pytest -s backend/tests/test_detection.py. No accuracy inference.
 
 ## Verification
@@ -43,3 +46,9 @@ The same uploaded sample produced no candidate by default and one when explicitl
 Reproduce in the activated environment with python -m pytest -qs backend/tests/test_scenarios.py backend/tests/test_objects.py, then npm.cmd --prefix frontend run build and npm.cmd --prefix frontend test. Fetch the model and Santoku fixture per README before running. Use the optional basketball sample for the negative control.
 ## CCTV regression update
 See [CCTV testing](CCTV_TESTS.md). The final backend run passed 27 tests with one Starlette deprecation warning. The production frontend built and all three Chrome workflows passed before the final backend-only MPEG source retention change. The real-image knife benchmark failed despite passing workflow tests.
+Additional recording run covered 820 frames across seven excerpts. See [CCTV checks](CCTV_TESTS.md). Backend regression suite passed 27 tests in 58.24 s with one Starlette deprecation warning.
+See [physical fence and lobby tests](CCTV_TESTS.md#physical-fences-and-additional-lobby-checks) for the seven API runs and their limitations.
+
+## V1.1 final verification
+
+33 backend cases passed in 37.54 seconds with one Starlette TestClient deprecation warning. Three Chrome workflows passed in 1.4 minutes after updating the previous disabled-control expectation to check that experimental controls are absent. Production TypeScript and Vite build passed with lucide-react module directive warnings. Ruff F and E401 checks, Git whitespace and offline uv lock checks passed. No failing automated cases remain. Tests used isolated databases, including a version 1 fixture. See [the measured limitations](RELIABILITY.md) before interpreting these results.

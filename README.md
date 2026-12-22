@@ -2,11 +2,15 @@
 
 A single-user research application for local, authorized video analysis. Events describe observed movement. A reviewer decides whether the observation is supported. There is no identity matching, intent scoring, enforcement or dispatch.
 
-## Version 1.0 prototype
+## Version 1.1 · Fixed-camera review
 
-Open Monitoring, select one of the five scenario buttons and press Start. The first four generate synthetic trajectories and install their own editable regions. Knife candidate runs verified YOLOX on a licensed kitchen-object still. Choose any event card to inspect evidence and save a review. [Scenario guide](docs/DEMONSTRATION.md)
+Open Monitoring, choose one of four synthetic scenarios and press Start. Select an incident to review each observation, its snapshot and any clip. A decision applies to the whole timeline. Prior event reviews remain available. Use authorized fixed-camera recordings. A fence observation describes image-region occupancy only.
 
-For a fresh checkout, fetch the optional object sample with `uv run --locked python -m scripts.sample` after installation. Without the sample the other demos and normal analysis remain available. For an authorized staged recording use Upload video, optionally enable Experimental knife review, then start. The object class covers kitchen knives. There is no firearm identification, ownership association or armed-person classification.
+The experimental object module is hidden from the main demonstration pending independent validation. It missed all 19 labelled knife examples. No possession or intent inference is supported.
+
+[Scenario guide](docs/DEMONSTRATION.md) · [Reliability comparison and remaining gaps](docs/RELIABILITY.md)
+
+Before upgrading an existing installation, stop the old server and back up sentinel.db and local media. Startup migrates SQLite to schema 2. An older application cannot open the upgraded database.
 
 ## Run this workspace
 

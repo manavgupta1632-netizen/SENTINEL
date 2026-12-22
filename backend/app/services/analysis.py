@@ -11,6 +11,7 @@ from ..vision.tracking import ByteTracker, Trails
 from ..schemas.zone import Zone
 from ..rules.engine import Spatial
 from .video import frames
+from .incidents import IncidentIndex
 from .output import Writer
 from .evidence import Evidence, jpeg, masked
 
@@ -96,6 +97,7 @@ class Worker:
             review = KnifeReview()
             tracker = ByteTracker(cfg.confidence)
             trails = Trails()
+            incidents = IncidentIndex()
             engine = Spatial(
                 [Zone.model_validate(z) for z in zones], movement=cfg.movement
             )
@@ -121,9 +123,10 @@ class Worker:
                         if not demo
                         else (detector.detect(image), [])
                     )
-                    boxes = tracker.update(people, w, h)
+                    boxes = tracker.update(people, w, h, timestamp=t)
                     observations = []
                     engine.expire(t)
+                    incidents.expire(engine.states)
                     for b in boxes:
                         trails.push(b, w, h, t)
                         tracks.setdefault(b.id, [t, t])[1] = t
@@ -137,7 +140,14 @@ class Worker:
                     ev.push(t, rendered)
                     self.preview = jpeg(rendered)
                     for obs in observations:
-                        self.db.observe(s, obs, self.preview, ev.clip())
+                        event = self.db.observe(
+                            s,
+                            obs,
+                            self.preview,
+                            ev.clip(),
+                            previous=incidents.previous(obs),
+                        )
+                        incidents.record(obs, event)
                     output.add(t, rendered)
                     elapsed += perf_counter() - start
                     peak = max(peak, proc.memory_info().rss / 1048576)

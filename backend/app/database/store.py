@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import create_engine, event as sa_event, text
 from pathlib import Path
 from time import time
 import json
@@ -16,7 +16,12 @@ CREATE TABLE evidence(event INTEGER PRIMARY KEY REFERENCES events ON DELETE CASC
 CREATE TABLE reviews(id INTEGER PRIMARY KEY,event INTEGER REFERENCES events ON DELETE CASCADE,status TEXT,created REAL);
 CREATE TABLE evaluations(id INTEGER PRIMARY KEY,model TEXT REFERENCES models,report TEXT,created REAL);
 CREATE TABLE settings(id INTEGER PRIMARY KEY,body TEXT);
-CREATE INDEX event_filter ON events(session,status)"""
+CREATE INDEX event_filter ON events(session,status)""",
+    """CREATE TABLE incidents(id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES sessions ON DELETE CASCADE);
+ALTER TABLE events ADD COLUMN incident INTEGER REFERENCES incidents ON DELETE CASCADE;
+INSERT INTO incidents SELECT id,session FROM events;
+UPDATE events SET incident=id;
+CREATE INDEX incident_events ON events(incident,id)""",
 ]
 
 
@@ -29,7 +34,7 @@ class Store:
             "sqlite:///" + str(root / "sentinel.db"), connect_args={"timeout": 15}
         )
 
-        @event.listens_for(self.engine, "connect")
+        @sa_event.listens_for(self.engine, "connect")
         def configure(db, _):
             db.execute("PRAGMA foreign_keys=ON")
 
@@ -37,8 +42,9 @@ class Store:
             version = c.exec_driver_sql("pragma user_version").scalar()
             if version > len(MIGRATIONS):
                 raise ValueError("Database newer than application")
-            for i, m in enumerate(MIGRATIONS[version:], version + 1):
+            if version < len(MIGRATIONS):
                 c.exec_driver_sql("BEGIN IMMEDIATE")
+            for i, m in enumerate(MIGRATIONS[version:], version + 1):
                 for stmt in m.split(";"):
                     c.exec_driver_sql(stmt)
                 c.exec_driver_sql(f"pragma user_version={i}")
@@ -107,13 +113,24 @@ class Store:
                 ),
             )
 
-    def observe(self, s, obs, jpeg, clip=None):
+    def observe(self, s, obs, jpeg, clip=None, *, previous=None):
         with self.engine.begin() as c:
+            if previous is None:
+                incident = c.execute(
+                    text("insert into incidents(session) values(:s)"), dict(s=s)
+                ).lastrowid
+            else:
+                incident = c.execute(
+                    text(
+                        "select incident from events where id=:i and session=:s and track=:track and zone=:zone"
+                    ),
+                    dict(i=previous, s=s, track=obs.track, zone=obs.zone),
+                ).scalar_one()
             i = c.execute(
                 text(
-                    "insert into events(session,track,zone,kind,time,explanation) values(:s,:track,:zone,:kind,:time,:explanation)"
+                    "insert into events(session,track,zone,kind,time,explanation,incident) values(:s,:track,:zone,:kind,:time,:explanation,:incident)"
                 ),
-                dict(s=s, **asdict(obs)),
+                dict(s=s, incident=incident, **asdict(obs)),
             ).lastrowid
             c.execute(
                 text("insert into evidence values(:i,:j,:c)"), dict(i=i, j=jpeg, c=clip)
@@ -137,6 +154,40 @@ class Store:
             s=session,
             r=status,
         )
+
+    def incidents(self, session=None, status=None):
+        groups = {}
+        for event in self.events(session):
+            group = groups.setdefault(
+                event["incident"], dict(id=event["incident"], timeline=[])
+            )
+            group["timeline"].append(event)
+        for group in groups.values():
+            group["timeline"].reverse()
+            states = {e["status"] for e in group["timeline"]}
+            group["status"] = states.pop() if len(states) == 1 else "pending"
+        return [g for g in groups.values() if not status or g["status"] == status]
+
+    def review_incident(self, incident, last_event, status):
+        with self.engine.begin() as c:
+            c.exec_driver_sql("BEGIN IMMEDIATE")
+            latest = c.execute(
+                text("select max(id) from events where incident=:i"), dict(i=incident)
+            ).scalar()
+            if latest is None:
+                raise KeyError(incident)
+            if latest != last_event:
+                raise ValueError(
+                    "New evidence arrived. Refresh the incident before reviewing."
+                )
+            params = dict(i=incident, s=status, t=time())
+            c.execute(text("update events set status=:s where incident=:i"), params)
+            c.execute(
+                text(
+                    "insert into reviews(event,status,created) select id,:s,:t from events where incident=:i"
+                ),
+                params,
+            )
 
     def remove(self, v):
         for r in self.rows("select id from sessions where video=:v", v=v):

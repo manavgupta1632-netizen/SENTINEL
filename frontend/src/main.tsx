@@ -56,7 +56,7 @@ function App() {
     [v, select] = useState(""),
     [zones, Z] = useState<Zone[]>([]),
     [draft, D] = useState(blank()),
-    [events, E] = useState<Obs[]>([]),
+    [events, E] = useState<(Obs & { timeline: Obs[] })[]>([]),
     [sessions, S] = useState<Session[]>([]),
     [selected, pick] = useState(0),
     [filter, F] = useState(""),
@@ -71,9 +71,8 @@ function App() {
     [saved, save] = useState(false),
     [tick, T] = useState(0),
     [raw, U] = useState(false);
-  const [objectReady, objects] = useState(false);
-  const [sampleReady, sample] = useState(false);
-  const [reviewKnives, review] = useState(false);
+  const [snapshot, showSnapshot] = useState(0);
+
   const input = useRef<HTMLInputElement>(null);
   const vid = videos.find((x) => x.id === v),
     run = sessions.find((x) => x.video === v),
@@ -98,19 +97,21 @@ function App() {
     const [vs, ss, es, h] = await Promise.all([
       api<Source[]>("/videos"),
       api("/sessions"),
-      api("/events"),
+      api<{ id: number; status: string; timeline: Obs[] }[]>("/incidents"),
       api("/health"),
     ]);
     if (request !== latest.current) return;
-    V(vs);
+    const visible = vs.filter((x) => x.demo !== 2);
+    V(visible);
     S(ss);
-    E(es);
+    E(es.map((group) => ({ ...group.timeline[0], ...group })));
     R(h.ready);
-    objects(h.objects);
-    sample(h.sample);
+
     select((prev) => {
       const id = prev || sessionStorage.getItem("sentinel.source");
-      return vs.find((video) => video.id === id)?.id || vs[0]?.id || "";
+      return (
+        visible.find((video) => video.id === id)?.id || visible[0]?.id || ""
+      );
     });
     T(Date.now());
   }
@@ -140,7 +141,7 @@ function App() {
   useEffect(() => {
     let current = true;
     if (v) sessionStorage.setItem("sentinel.source", v);
-    review(false);
+
     load("");
     Z([]);
     D(blank());
@@ -183,12 +184,14 @@ function App() {
   const { stream, capture } = useCamera(upload);
   const list = events.filter((e) =>
     page === 0
-      ? e.session === run?.id
+      ? e.session === run?.id && e.track !== null
       : (!filter || filter === e.status) &&
         (!source ||
           sessions.some((s) => s.id === e.session && s.video === source)),
   );
-  const event = list.find((x) => x.id === selected) || list[0];
+  const incident = list.find((x) => x.id === selected) || list[0];
+  const event =
+    incident?.timeline.find((x) => x.id === snapshot) || incident?.timeline[0];
   const editor = page === 1;
   const output =
     !editor &&
@@ -225,10 +228,11 @@ function App() {
           <button
             key={e.id}
             className={
-              "card " + (page === 2 && event.id === e.id ? "chosen" : "")
+              "card " + (page === 2 && incident.id === e.id ? "chosen" : "")
             }
             onClick={() => {
               pick(e.id);
+              showSnapshot(0);
               if (!page) {
                 F("");
                 H("");
@@ -239,6 +243,10 @@ function App() {
             <span className="dot" />
             <div>
               <b>{e.kind}</b>
+              <small>
+                {e.timeline.length} observation
+                {e.timeline.length === 1 ? "" : "s"}
+              </small>
               <small>
                 {e.zone}
                 {e.track !== null ? " #" + e.track : ""}
@@ -345,7 +353,7 @@ function App() {
           <Scenarios
             load={(id) => upload(undefined, id)}
             disabled={busy || !!active || !!stream}
-            kitchen={objectReady && sampleReady}
+
             movement={cfg?.movement ?? true}
           />
         )}
@@ -394,60 +402,22 @@ function App() {
                 )}
               </div>
               <span className="pill">
-                {vid?.demo === 2
-                  ? "Demo / YOLOX knife review"
-                  : vid?.demo
-                    ? "Synthetic · Mock detections"
-                    : ready
-                      ? "YOLOX · CPU"
-                      : ready === false
-                        ? "Missing weights"
-                        : "Connecting…"}
+                {vid?.demo
+                  ? "Synthetic · Mock detections"
+                  : ready
+                    ? "YOLOX · CPU"
+                    : ready === false
+                      ? "Missing weights"
+                      : "Connecting…"}
               </span>
             </div>
-            {!editor && vid?.demo === 0 && (
-              <label className="knife-toggle">
-                <input
-                  type="checkbox"
-                  disabled={!objectReady || running || busy}
-                  checked={objectReady && reviewKnives}
-                  onChange={(e) => review(e.target.checked)}
-                />
-                Experimental knife review for this run{" "}
-                {objectReady
-                  ? "(controlled footage only, can miss visible knives)"
-                  : "(verified model unavailable)"}
-              </label>
-            )}
-            {!editor && vid?.demo === 2 && (
-              <p>
-                Object-only demonstration.{" "}
-                <a
-                  className="inline"
-                  href="https://commons.wikimedia.org/wiki/File:Santoku_knife.jpg"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Santoku knife by Plonk420
-                </a>
-                , repeated as video under{" "}
-                <a
-                  className="inline"
-                  href="https://creativecommons.org/licenses/by-sa/2.5/"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  CC BY-SA 2.5
-                </a>
-                . Review the object without attributing it to a person.
-              </p>
-            )}
+
             {!editor && changed && (
               <p>
                 Regions have changed.{" "}
                 {running
                   ? "The active run uses its original regions."
-                  : "The preview shows the updated regions. The event feed still shows the previous run."}{" "}
+                  : "The preview shows the updated regions. The incident feed still shows the previous run."}{" "}
                 Start a new run to apply changes.
               </p>
             )}
@@ -542,20 +512,14 @@ function App() {
                             !vid ||
                             !!active ||
                             busy ||
-                            (!ready && vid.demo !== 1) ||
-                            (vid.demo === 2 && !objectReady)
+                            (!ready && vid.demo !== 1)
                           }
                           onClick={() =>
                             act(async () => {
                               U(false);
                               await api(
-                                url +
-                                  "/sessions" +
-                                  (vid?.demo === 0 &&
-                                  reviewKnives &&
-                                  objectReady
-                                    ? "?knife_review=true"
-                                    : ""),
+                                url + "/sessions",
+
                                 "POST",
                               );
                             })
@@ -708,7 +672,7 @@ function App() {
               ) : (
                 <article>
                   <div className="toolbar">
-                    <h2>Event feed</h2>
+                    <h2>Incident feed</h2>
                     <span className="pill">{list.length}</span>
                   </div>
                   {cards}
@@ -778,15 +742,38 @@ function App() {
                       />
                     )}
                     <p>{event.explanation}</p>
-                    <h3>Human review</h3>
+                    <h3>Incident timeline</h3>
+                    <div className="timeline" aria-label="Incident timeline">
+                      {incident.timeline.map((item) => (
+                        <button
+                          key={item.id}
+                          aria-pressed={item.id === event.id}
+                          onClick={() => showSnapshot(item.id)}
+                        >
+                          <time>{stamp(item.time)}</time>
+                          <strong>{item.kind}</strong>
+                          <small>
+                            {item.track === null ? "" : "#" + item.track} �{" "}
+                            {item.status}
+                          </small>
+                        </button>
+                      ))}
+                    </div>
+                    <h3>Review entire incident</h3>
                     <div className="row">
                       {statuses.map((s) => (
                         <button
                           key={s}
-                          className={s === event.status ? "chosen" : ""}
+                          className={s === incident.status ? "chosen" : ""}
                           onClick={() =>
                             act(() =>
-                              api("/events/" + event.id, "PUT", { status: s }),
+                              api("/incidents/" + incident.id, "PUT", {
+                                status: s,
+                                last_event:
+                                  incident.timeline[
+                                    incident.timeline.length - 1
+                                  ].id,
+                              }),
                             )
                           }
                         >
@@ -873,20 +860,13 @@ function App() {
               {saved && <p>Saved for future runs.</p>}
             </article>
             <article>
-              <h2>Research modules</h2>
+              <h2>Fixed-camera analysis</h2>
               <p>Person · YOLOX {ready ? "available" : "missing"}</p>
               <p>
-                Experimental knife review{" "}
-                {objectReady
-                  ? "available on Monitoring"
-                  : "requires verified YOLOX weights"}
-                . Uses the COCO knife class. Ordinary kitchen utensils can
-                match.
+                Use fixed-camera footage. Fence observations describe region
+                occupancy only.
               </p>
-              <button disabled>
-                Weapon-like candidates / Specialist model unavailable
-              </button>
-              <p>No firearm, possession or intent classification.</p>
+
               <p>
                 Original recordings stay local and unmasked. Delete a recording
                 to remove its derived data.

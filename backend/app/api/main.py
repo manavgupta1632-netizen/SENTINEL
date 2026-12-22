@@ -25,6 +25,10 @@ class Review(BaseModel):
     status: Literal["pending", "confirmed", "dismissed", "uncertain"]
 
 
+class IncidentReview(Review):
+    last_event: int
+
+
 def create(root=ROOT):
     @asynccontextmanager
     async def lifespan(app):
@@ -39,7 +43,7 @@ def create(root=ROOT):
             db.engine.dispose()
 
     db = worker = None
-    app = FastAPI(title="SENTINEL", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(title="SENTINEL", version="1.1.0", lifespan=lifespan)
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
     )
@@ -270,6 +274,20 @@ def create(root=ROOT):
         if session(s)["status"] not in ("completed", "stopped"):
             raise HTTPException(409, "Output not ready")
         return file(root / "evidence" / (s + ".mp4"))
+
+    @app.get("/api/incidents")
+    def incidents(session: str | None = None, status: str | None = None):
+        return db.incidents(session, status)
+
+    @app.put("/api/incidents/{i}")
+    def review_incident(i: int, body: IncidentReview):
+        try:
+            db.review_incident(i, body.last_event, body.status)
+        except KeyError:
+            raise HTTPException(404, "Incident unavailable")
+        except ValueError as exc:
+            raise HTTPException(409, str(exc))
+        return body
 
     @app.get("/api/events")
     def events(session: str | None = None, status: str | None = None):

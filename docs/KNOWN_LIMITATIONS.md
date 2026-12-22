@@ -1,4 +1,7 @@
 # SENTINEL KNOWN_LIMITATIONS
+
+See the [V1.1 reliability report](RELIABILITY.md) for the current measurements, scope and outstanding checks. Earlier checkpoints below describe the version tested at the time.
+
 - Local single-user prototype with one worker and no authentication. Keep it on loopback. Use trusted authorized media only. Application-level size checks run after multipart parsing. Browser compatibility varies for MOV and AVI. Prefer H.264 MP4. No audio in derived files.
 - Camera records up to 60 seconds before upload, sampled around 10 Hz. Browser memory, camera permissions and device timing affect capture. Tested with Chrome simulated input only. Playback controls sit below the drawing surface.
 - YOLOX requires compatible raw 640 COCO output. Health checks file presence. Inference verifies tensor shape. Missing or malformed assets can fail a run. CPU throughput may be below source speed. The first unassociated boxes may have no tracked overlay. IDs may fragment or switch with occlusion. Trail length is 48 samples. Lost-track buffer is 15 frames at nominal 30 Hz.

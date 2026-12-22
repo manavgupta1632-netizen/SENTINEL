@@ -1,4 +1,7 @@
 # SENTINEL EVALUATION
+
+See the [V1.1 reliability report](RELIABILITY.md) for the current measurements, scope and outstanding checks. Earlier checkpoints below describe the version tested at the time.
+
 ## Movement baseline
 
 Use up to 120 bottom-center samples within 1.5 seconds in each restricted zone. Visual trails remain limited to 48 samples. Require five samples, no adjacent gap above 0.5 seconds, two legs each at least 0.2 s and 0.08 normalized units, with cosine below −0.8. Suppress repeat turns for 3 seconds. Run python -m pytest backend/tests/test_movement.py for the straight, stationary and turn fixtures. A turn can reflect ordinary walking, camera motion, jitter or an association error.

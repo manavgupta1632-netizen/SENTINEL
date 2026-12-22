@@ -5,7 +5,12 @@ def analytics(db, demo):
             d=demo,
         ),
         reviews=db.rows(
-            "select e.status,count(*) count from events e join sessions s on s.id=e.session join videos v on s.video=v.id where (v.demo<>0)=:d group by e.status",
+            """select status,count(*) count from (
+                  select case when count(distinct e.status)=1 then min(e.status)
+                              else 'pending' end status
+                  from events e join sessions s on s.id=e.session join videos v on s.video=v.id
+                  where (v.demo<>0)=:d group by e.incident
+                ) group by status""",
             d=demo,
         ),
     )

@@ -46,7 +46,9 @@ export function Reports({
           {(["kinds", "reviews"] as const).map((key) => (
             <article key={key}>
               <h2>
-                {key === "kinds" ? "Observations by type" : "Review decisions"}
+                {key === "kinds"
+                  ? "Observations by type"
+                  : "Incident review status"}
               </h2>
               {summary[key].length ? (
                 <ResponsiveContainer width="100%" height={265}>

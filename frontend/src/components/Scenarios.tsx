@@ -1,10 +1,4 @@
-import {
-  Waypoints,
-  MoveHorizontal,
-  Timer,
-  Fence,
-  ScanSearch,
-} from "lucide-react";
+import { Waypoints, MoveHorizontal, Timer, Fence } from "lucide-react";
 const examples = [
   {
     id: "movement",
@@ -30,22 +24,16 @@ const examples = [
     hint: "Enter and exit a strip",
     icon: Fence,
   },
-  {
-    id: "knife",
-    title: "Knife candidate",
-    hint: "Licensed still · Real model",
-    icon: ScanSearch,
-  },
 ];
 export default function Scenarios({
   load,
   disabled,
-  kitchen,
+
   movement,
 }: {
   load: (id: string) => void;
   disabled: boolean;
-  kitchen: boolean;
+
   movement: boolean;
 }) {
   return (
@@ -53,22 +41,17 @@ export default function Scenarios({
       <div className="toolbar">
         <h2>Scenario demos</h2>
         <small>
-          Choose a scene, then press Start. The first four use simulated tracks.
+          Choose a scene, then press Start. All four use simulated tracks.
         </small>
       </div>
       <div className="presets">
         {examples.map(({ id, title, hint, icon: Icon }) => {
-          const unavailable = id === "knife" && !kitchen;
           return (
-            <button
-              key={id}
-              disabled={disabled || unavailable}
-              onClick={() => load(id)}
-            >
+            <button key={id} disabled={disabled} onClick={() => load(id)}>
               <Icon />
               <span>
                 {title}
-                <small>{unavailable ? "Sample or model missing" : hint}</small>
+                <small>{hint}</small>
               </span>
             </button>
           );

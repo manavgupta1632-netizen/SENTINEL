@@ -17,5 +17,8 @@ class Geometry:
             None if self.shape.boundary.distance(q) < 0.004 else self.shape.contains(q)
         )
 
+    def edge_distance(self, p):
+        return self.shape.boundary.distance(Point(p))
+
     def crosses(self, p, q):
         return LineString([p, q]).crosses(self.shape)
