@@ -45,12 +45,18 @@ def test_flow(tmp_path):
             sleep(0.1)
         assert events, c.get(path).json()
         assert c.get(path + "/preview").is_success
+        assert c.get(path).json()["cpu_percent"] >= 0
         c.post(path + "/stop")
         for _ in range(100):
             if c.get(path).json()["status"] == "stopped":
                 break
             sleep(0.05)
         assert c.get(path + "/output").is_success
+        from backend.app.services.video import frames
+
+        state = c.get(path).json()
+        times = [t for t, _ in frames(tmp_path / "uploads" / (v + ".mp4"))]
+        assert state["seconds"] == times[state["frames"] - 1]
         e = "/api/events/" + str(events[0]["id"])
         assert c.get(e + "/evidence").content.startswith(b"\xff\xd8")
         assert c.put(e, json=dict(status="confirmed")).is_success
@@ -77,7 +83,11 @@ def test_real_pipeline(tmp_path):
     out.close()
     with TestClient(create(tmp_path)) as c:
         cfg = c.get("/api/config").json()
-        assert c.put("/api/config", json=dict(cfg, clips=True, mask=True)).is_success
+        assert cfg["zone_resize_guard"] is False
+        assert c.put(
+            "/api/config", json=dict(cfg, clips=True, mask=True, zone_resize_guard=True)
+        ).is_success
+        assert c.get("/api/config").json()["zone_resize_guard"] is True
         v = c.post(
             "/api/videos", files={"file": ("test.mp4", src.read_bytes())}
         ).json()["id"]

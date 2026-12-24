@@ -1,4 +1,37 @@
 # SENTINEL DATASET
+
+## Independent fixed-camera recordings
+
+Credit MOTChallenge and the original contributors listed in the [MOT17 archive](https://motchallenge.net/data/MOT17/) and [MOT20 archive](https://motchallenge.net/data/MOT20/). Both archives list [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). These noncommercial academic checks use the raw sequence videos and original trajectory labels. No distribution of recordings, labels or derived frames is included.
+
+| Local file under datasets/holdout13 | Official source | Preview |
+|---|---|---|
+| MOT17-09.mp4 | [Pedestrian street](https://motchallenge.net/sequenceVideos/MOT17-09-FRCNN-raw.mp4) | 960 × 540, 30 Hz |
+| MOT20-01.mp4 | [Train station](https://motchallenge.net/sequenceVideos/MOT20-01-raw.mp4) | 960 × 540, 25 Hz |
+| MOT20-03.mp4 | [Stadium exit](https://motchallenge.net/sequenceVideos/MOT20-03-raw.mp4) | 586 × 440, 25 Hz |
+| MOT20-02.mp4 | [Follow-up recording 02](https://motchallenge.net/sequenceVideos/MOT20-02-raw.mp4) | 25 Hz |
+| MOT20-05.mp4 | [Follow-up recording 05](https://motchallenge.net/sequenceVideos/MOT20-05-raw.mp4) | 25 Hz |
+| MOT20Labels.zip | [MOT20 labels](https://motchallenge.net/data/MOT20Labels.zip) | Original resolution |
+
+Reuse datasets/mot17/MOT17Labels.zip for MOT17-09. Checksums of the downloaded files are pinned in scripts/holdout_labels13.py. The [original three](HOLDOUT13.md) and [two further recordings](FOLLOWUP13.md) are reserved for evaluation. All five have been seen and must be excluded from the final release test.
+
+## MOT17 external development check
+
+The [MOTChallenge archive](https://motchallenge.net/data/MOT17/) provides separate pedestrian labels, raw videos and annotated previews. Use only the raw videos for inference. Retain these research materials locally and check original terms before reuse. They remain excluded from Git. No training or cloud service is involved.
+
+| Source | Local file in datasets/mot17 |
+|---|---|
+| [Training labels](https://motchallenge.net/data/MOT17Labels.zip) | MOT17Labels.zip |
+| [Square](https://motchallenge.net/sequenceVideos/MOT17-02-FRCNN-raw.mp4) | 02.mp4 |
+| [Night street](https://motchallenge.net/sequenceVideos/MOT17-04-FRCNN-raw.mp4) | 04.mp4 |
+
+Run `python -m scripts.mot13` from the project environment. It verifies SHA-256 hashes before reading the first 90 frames of each video at 30 Hz. Preview dimensions are 960 × 540. Convert one-based 1920 × 1080 annotations to zero-based coordinates, divide by two and clip partial boxes. Keep active class 1 annotations, including occluded people. All person predictions count, including predictions on distractors. This is a local diagnostic, not an official MOTChallenge score.
+
+The midpoint vertical line and central 40% strip with a two-second dwell threshold were fixed before the runs. The same spatial rules run on annotated box bases and predicted tracks. These derived events do not qualify as independently reviewed event labels. Exclude these clips and derivatives from final testing.
+
+## Local V1.3 comparison
+
+Credit the EC Funded CAVIAR project/IST 2001 37540. [Source and terms](https://groups.inf.ed.ac.uk/vision/DATASETS/CAVIAR/CAVIARDATA1/). The added Browse3 clip uses the first 120 decoded frames of a 1,600,000-byte MPEG prefix and br3gt.xml. The other validation windows use frames 0–119 of Walk3 and Meet_WalkTogether1. The 360 frames add 14.4 seconds at the annotated 25 Hz grid. They share a lobby with development scenes. Rectangles, a line and rules applied to labelled positions yield four reference events, including no events for Meet_WalkTogether1. These are derived labels. No person model was trained on these recordings. Keep the original files, derivatives and XML outside Git.
 The built-in ten-second grid sequence has 100 frames at 10 Hz. A single rectangle follows a deterministic horizontal path. The grid and four movement presets use simulated detections. The kitchen sample uses real inference. It exercises event rules, timing and review. It cannot estimate person accuracy.
 
 Optional smoke fixture from [OpenCV samples](https://github.com/opencv/opencv/blob/4.x/samples/data/basketball1.png) is a single unlabelled basketball image, kept locally for a detector sanity check. Never count repeated frames as independent validation observations. No private footage or benchmark annotations were supplied.

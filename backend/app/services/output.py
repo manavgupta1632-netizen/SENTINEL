@@ -15,6 +15,7 @@ class Writer:
         h, w = image.shape[:2]
         if self.s is None:
             self.s = self.out.add_stream("libx264", rate=30)
+            self.s.codec_context.thread_count = 2
             self.s.width, self.s.height = w - w % 2, h - h % 2
             self.s.pix_fmt = "yuv420p"
             self.s.codec_context.time_base = Fraction(1, 90000)

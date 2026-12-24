@@ -2,6 +2,14 @@
 
 A single-user research application for local, authorized video analysis. Events describe observed movement. A reviewer decides whether the observation is supported. There is no identity matching, intent scoring, enforcement or dispatch.
 
+## V1.3 development build
+
+The [evaluation summary](docs/V13_SUMMARY.md) separates box accuracy, event matching, evidence checks and CPU performance. Model Evaluation can display and export the local recording comparison when its aggregate CSV is available.
+
+The standard launcher uses two inference threads by default. In Settings, select one CPU inference thread to reduce load further and save before starting a new analysis. Training is optional and never starts with the dashboard.
+
+See the [local model comparison and test procedure](docs/V1.3_REPORT.md). The dashboard uses the detector saved in Settings. Open Model Evaluation to compare local runs. No independent 70% performance claim has been established. Private media stays on the laptop.
+
 ## Version 1.2 - Evaluation and reliability
 
 [Implementation plan](docs/V1.2_PLAN.md) | [Measured results and limitations](docs/V1.2_REPORT.md) | [Evaluation guide](docs/EVALUATION.md)

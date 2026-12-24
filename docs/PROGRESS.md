@@ -1,5 +1,58 @@
 # SENTINEL PROGRESS
 
+## V1.3.1 dashboard quality pass
+
+- [x] Checked region persistence, live controls, synthetic scenarios, upload, fake-camera capture, review, settings, analytics and report downloads in Chrome.
+- [x] Fixed stopped frame timing, overlapping refresh requests and timestamp rounding. Added progress percentage, process metrics and the opt-in zone width switch.
+- [x] Published the [evaluation summary](V13_SUMMARY.md) and added the local density comparison and CSV download under Model Evaluation.
+- [ ] Physical camera verification, clean installation checks and independent release evaluation remain outstanding.
+
+## V1.3 · Local accuracy work
+
+- [x] [Further evaluation](FOLLOWUP13.md) on MOT20-02 and MOT20-05, nine-clip evidence audit and two full worker benchmarks. No settings promoted.
+- [x] [Review of both disputed matches, five-scene density comparison and 429-frame benchmark](DIAGNOSTICS13.md). One unsupported presence and one plausible crossing. Original benchmark retained.
+- [ ] Obtain independently authored positive and negative event labels before release scoring. See DATA-01.
+
+- [x] [Five-detector comparison, orientation check and core event regression](WINDOWS13.md). Retained existing runtime defaults.
+- [x] [Zone transition audit](ZONE_AUDIT13.md) traced four missed entries and five extra alerts. Tested clockwise rotation on three additional windows and added an opt-in zone width check.
+- [ ] Verify real crossings with changing box widths on fresh independently annotated clips. Three Hall entries remain missed after rotation.
+
+- [x] [Tracking and timing comparison](ASSOCIATION13.md) across 13 development settings and one validation candidate. Audited 94 missed visits and 284 switches. Kept live defaults because the candidate produced 290 switches.
+
+- [x] [Independent evaluation and timing audit](HOLDOUT13.md) on three fresh recordings. Crop matched 36 of 130 visits. Verified all 16 timing-related extras against the original annotations and spot-checked video frames.
+- [ ] Improve early support and reduce fragmented IDs on development scenes. Preserve the three held-out sequences for evaluation only. Human-authored event labels and longer independent evaluation are still outstanding.
+
+- [x] [Compare gap recovery, local scale and start timing](V1.3_REPORT.md#occlusion-perspective-and-timing-comparison) separately and together. Matched timing improved to 115.2 ms. Crop mode still has 46 missed visits and 27 extras. The standard mode remains the default.
+- [x] Investigate all 16 extras outside the timing window using published trajectory labels and visual spot checks. Compare scale estimates and false proposals on additional fixed scenes.
+
+- [x] [Audit 47 misses and 28 extras](V1.3_REPORT.md#occlusion-and-visit-audit), add current-frame corroboration and test sustained inside-edge positions. Crop mode now matches 22 of 68 with 27 extras at 30 Hz. Replayed four modes at both rates.
+- [ ] Improve assignment of partially visible detections to tracks. Of 46 remaining misses, 29 lack enough overlapping proposals. Check on independently labelled footage before generalizing.
+
+- [x] Compare selective cropping, adaptive confidence and both at 30 and 5 Hz. [Small-box recall improved](V1.3_REPORT.md#small-and-distant-people) but visit F1 fell. Keep modes optional in Settings.
+- [x] Separate unassigned detections from active tracks and retest all four modes at both rates. The [fusion comparison](V1.3_REPORT.md#tracking-and-detection-fusion) records the remaining low-rate tradeoff.
+- [ ] Validate on separate fixed-camera recordings. Check tentative boxes in crowded scenes and investigate early visits at low sampling rates.
+
+- [x] Audit all 51 misses, handle clipped boxes on bottom-aligned zones and compare 0.5 and 0.7 second lost-track buffers. The 30 Hz replay now matches 20 of 68 visits, with 28 extra alerts and 119 ID switches. See [audit and tradeoffs](V1.3_REPORT.md#audit-of-51-missed-visits).
+- [ ] Prioritize the 31 visits with inadequate raw detector overlap. Compare small-person coverage on short local development windows before considering more expensive inference. Monitor extra stationary alerts and ID switches at low sampling rates.
+
+- [x] Test tracking overlap and observed dwell coverage with cached full and sampled MOT17 predictions. Add before-and-after counts to Model Evaluation. The full-frame replay removed four extra visits and eight switches, with 51 missed visits still outstanding.
+
+- [x] Evaluate 68 prolonged visits on the full 55 seconds of MOT17 at 5 and 30 Hz. Display time-only and overlap-supported matches separately in Model Evaluation. Full-frame F1 was 28.57% for this specific task. See [results](V1.3_REPORT.md#full-mot17-prolonged-visits).
+
+- [x] Test both detectors at 0.45 on two MOT17 windows. Keep the original default. Exclude the development recordings from independent tests.
+
+- [x] Audit 19 cached configurations and record box heights for 16 common misses. Custom training deferred pending clearer evaluation data.
+- [x] Add low-load laptop defaults and check both detectors sequentially on the same 95 frames.
+
+- [x] Audit all 31 unmatched observations and references against the frozen V1.2 replay.
+- [x] Separate detector and tracked box scores. Add three same-site validation windows.
+- [x] Add local ONNX comparisons, confidence trials, tracker buffer trials and a dashboard table.
+- [x] Test weak fence transitions and keep original session-local tracking and saved settings.
+- [x] Add a one-configuration independent test command. See [V1.3](V1.3_REPORT.md).
+- [ ] Obtain independently annotated positive and negative recordings. DATA-01 remains open.
+- [ ] Reach 70% each for independent event precision, recall and F1. No candidate approved yet.
+- [ ] Revisit V1.4 research only after V1.3. No firearm model was added.
+
 ## V1.2 implementation checklist
 
 - [x] Verify nine frozen inputs and split isolation. Align standalone evaluation with video time.

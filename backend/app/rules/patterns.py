@@ -38,6 +38,8 @@ class Patterns:
                 state.path.clear()
                 state.anchor = None
                 state.last_turn = None
+                if state.turns.last:
+                    state.turns = Reversal()
                 continue
 
             def emit(kind, reason):

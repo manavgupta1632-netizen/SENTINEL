@@ -5,15 +5,15 @@ No manual step is needed for the local demonstration. The following inputs are o
 
 Classification: NON-BLOCKING  
 Task ID: DATA-01  
-Current phase: 10, empirical evaluation  
-What I need to do: Provide authorized annotated recordings if real accuracy estimates are required.  
-Why it is required: The synthetic grid and repeated still cannot establish accuracy.  
-Exact steps: Verify permission, separate scenes, annotate person boxes, local track numbers and observable events, then prepare the manifest in EVALUATION.md. Run python -m scripts.evaluate datasets/manifest.json from the environment.  
-Required file or resource: Authorized recordings and exhaustive labels.  
-Expected destination: datasets/manifest.json and local video paths.  
-How to verify success: Inspect reports/comparison.json and the Model Evaluation page.  
-What you can continue working on: All local workflows and smoke testing.  
-What remains blocked: Held-out accuracy, false alarm and tracking claims.
+Current phase: V1.3 independent evaluation<br>
+What I need to do: Supply authorized, independently labelled recordings from unseen scenes.<br>
+Why it is required: Current CAVIAR event references share rules and sites with development.<br>
+Exact steps: Keep files local. Group by recording session, label each event by region, type and video time, and include fully reviewed clips with no events. Follow docs/EVALUATION.md.<br>
+Required file or resource: Recordings, region coordinates and exhaustive human labels.<br>
+Expected destination: datasets/manifest.json and datasets/independent/<br>
+How to verify success: The selected configuration runs once through scripts.final13 and creates reports/v13/final.json.<br>
+What you can continue working on: Local development, regression tests and demonstrations.<br>
+What remains blocked: Independent verification of 70% event precision, recall and F1.
 
 ## MANUAL ACTION REQUIRED
 

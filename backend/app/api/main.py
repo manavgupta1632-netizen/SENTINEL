@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import json
 from uuid import uuid4
 from typing import Literal, Annotated
 from pathlib import Path
@@ -15,7 +16,12 @@ from ..services.output import convert_mpeg
 from ..services.video import frames, demo
 from ..services.analysis import Worker
 from ..services.analytics import analytics
-from ..services.reports import comparison, report_csv
+from ..services.reports import (
+    comparison,
+    report_csv,
+    visit_comparison,
+    density_comparison,
+)
 from ..schemas.zone import Zone
 from ..core.settings import Config, ROOT
 
@@ -44,7 +50,7 @@ def create(root=ROOT):
             db.engine.dispose()
 
     db = worker = None
-    app = FastAPI(title="SENTINEL", version="1.2.0", lifespan=lifespan)
+    app = FastAPI(title="SENTINEL", version="1.3.0-dev", lifespan=lifespan)
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
     )
@@ -86,6 +92,12 @@ def create(root=ROOT):
         cfg = db.config()
         return dict(
             version=app.version,
+            detector=Path(cfg.model).stem,
+            available_models=[
+                f"weights/{name}.onnx"
+                for name in ("yolox", "yolox_m", "yolo11s", "yolov8s", "yolov8n")
+                if (ROOT / "weights" / f"{name}.onnx").is_file()
+            ],
             device="CPU",
             ready=(ROOT / cfg.model).is_file(),
             objects=verified(ROOT / cfg.model, MODEL_SHA),
@@ -333,6 +345,67 @@ def create(root=ROOT):
     @app.get("/api/analytics")
     def summary(demo: bool = False):
         return analytics(db, demo)
+
+    @app.get("/api/benchmarks/density")
+    def density():
+        try:
+            return density_comparison(root)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise HTTPException(422, "Invalid local recording comparison") from exc
+
+    @app.get("/api/benchmarks/density.csv")
+    def density_csv():
+        import csv
+        import io
+
+        rows = density()
+        if not rows:
+            raise HTTPException(404, "No local recording comparison")
+        output = io.StringIO()
+        writer = csv.DictWriter(output, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+        return Response(
+            output.getvalue(),
+            media_type="text/csv",
+            headers={
+                "Content-Disposition": "attachment; filename=sentinel-density.csv"
+            },
+        )
+
+    @app.get("/api/benchmarks/visits")
+    def visit_scores():
+        try:
+            return visit_comparison(root)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise HTTPException(422, "Invalid local visit comparison") from exc
+
+    @app.get("/api/benchmarks")
+    def benchmarks():
+        """Local, provisional model comparisons. Never expose frame or file data."""
+        results = []
+        for path in sorted((root / "reports/v13").glob("score-*.json")):
+            try:
+                row = json.loads(path.read_text(encoding="utf8"))
+                if row["independent"] is not False:
+                    continue
+                for subset in ("development", "validation"):
+                    metrics = row[subset]["metrics"]
+                    results.append(
+                        dict(
+                            model=row["model"],
+                            confidence=row["confidence"],
+                            buffer=row["buffer"],
+                            subset=subset,
+                            **{
+                                k: metrics[k]
+                                for k in ("precision", "recall", "f1", "tp", "fn", "fp")
+                            },
+                        )
+                    )
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                raise HTTPException(422, "Invalid local V1.3 benchmark") from exc
+        return results
 
     @app.get("/api/comparison")
     def development():

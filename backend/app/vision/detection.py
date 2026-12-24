@@ -11,6 +11,9 @@ class Box:
     xyxy: tuple[int, int, int, int]
     score: float
     id: int = 0
+    adaptive: bool = False
+    corroborated: bool = False
+    recovery_only: bool = False
 
     def foot(self, w, h):
         x, y, r, b = self.xyxy
@@ -31,7 +34,9 @@ class YoloX:
         ):
             raise ValueError("Missing ONNX weights. Run python scripts/model.py")
         opts = ort.SessionOptions()
-        opts.intra_op_num_threads = 4
+        opts.intra_op_num_threads = c.inference_threads
+        opts.inter_op_num_threads = 1
+        opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
         opts.add_session_config_entry("session.intra_op.allow_spinning", "0")
         self.net = ort.InferenceSession(
             str(p), opts, providers=["CPUExecutionProvider"]
@@ -52,14 +57,35 @@ class YoloX:
         from .objects import KNIFE, THRESHOLD
 
         h, w = image.shape[:2]
+        modern = self.config.model.replace("\\", "/").split("/")[-1] in (
+            "yolov8s.onnx",
+            "yolo11s.onnx",
+            "yolov8n.onnx",
+        )
+        if modern and objects:
+            raise ValueError(
+                "Experimental object assessment unavailable for this detector"
+            )
         scale = min(640, self.config.resolution) / max(h, w)
         a = np.full((640, 640, 3), 114, np.uint8)
         nw, nh = max(1, int(w * scale)), max(1, int(h * scale))
-        a[:nh, :nw] = cv2.resize(image, (nw, nh))
+        left, top = ((640 - nw) // 2, (640 - nh) // 2) if modern else (0, 0)
+        a[top : top + nh, left : left + nw] = cv2.resize(image, (nw, nh))
         d = self.net.run(
             None,
-            {self.net.get_inputs()[0].name: cv2.dnn.blobFromImage(a, swapRB=False)},
+            {
+                self.net.get_inputs()[0].name: cv2.dnn.blobFromImage(
+                    a, scalefactor=1 / 255 if modern else 1, swapRB=modern
+                )
+            },
         )[0][0]
+        if modern:
+            if d.shape != (84, 8400):
+                raise ValueError("Expected COCO 640 output with 84 channels")
+            m = d[4] >= (0.1 if tracking else self.config.confidence)
+            xywh = d[:4, m].T.copy()
+            xywh[:, :2] -= xywh[:, 2:] / 2 + [left, top]
+            return suppress(xywh / scale, d[4, m], w, h), []
         if d.shape != (8400, 85):
             raise ValueError("Expected COCO YOLOX 640 raw output")
         # ByteTrack can match weaker boxes to existing tracks. The configured
@@ -77,13 +103,17 @@ class YoloX:
         center = (d[m, :2] + self.grid[m]) * self.stride[m] / scale
         size = np.exp(d[m, 2:4]) * self.stride[m] / scale
         boxes = np.c_[center - size / 2, size]
-        result = []
-        for i in cv2.dnn.NMSBoxes(boxes.tolist(), scores[m].tolist(), 0.0, 0.45):
-            x, y, bw, bh = boxes[i]
-            xy = tuple(map(int, np.clip([x, y, x + bw, y + bh], 0, [w, h, w, h])))
-            if xy[2] > xy[0] and xy[3] > xy[1]:
-                result.append(Box(xy, float(scores[m][i])))
-        return result
+        return suppress(boxes, scores[m], w, h)
+
+
+def suppress(boxes, scores, w, h):
+    result = []
+    for i in cv2.dnn.NMSBoxes(boxes.tolist(), scores.tolist(), 0.0, 0.45):
+        x, y, bw, bh = boxes[i]
+        xy = tuple(map(int, np.clip([x, y, x + bw, y + bh], 0, [w, h, w, h])))
+        if xy[2] > xy[0] and xy[3] > xy[1]:
+            result.append(Box(xy, float(scores[i])))
+    return result
 
 
 class Synthetic:
@@ -92,7 +122,19 @@ class Synthetic:
         return [Box((x, y, x + w, y + h), 1.0)] if w else []
 
 
-def draw(image, boxes, trails=None):
+def draw(image, boxes, trails=None, *, candidates=()):
+    for proposal in candidates:
+        x, y, r, b = proposal.xyxy
+        cv2.rectangle(image, (x, y), (r, b), (50, 185, 245), 1)
+        cv2.putText(
+            image,
+            f"? {proposal.score:.0%}",
+            (x, max(13, y - 4)),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.4,
+            (50, 185, 245),
+            1,
+        )
     for box in boxes:
         x, y, r, b = box.xyxy
         cv2.rectangle(image, (x, y), (r, b), (178, 240, 60), 2)

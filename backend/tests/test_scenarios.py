@@ -31,6 +31,8 @@ def test_scenario(tmp_path, scene, expected, monkeypatch):
         print(scene, [(e["kind"], round(e["time"], 1)) for e in events])
         assert [e["kind"] for e in events] == expected
         for e in events:
+            if e["kind"] == "presence":
+                assert "sampled timestamps" in e["explanation"]
             assert e["explanation"] and e["status"] == "pending"
             assert c.get(f"/api/events/{e['id']}/evidence").content.startswith(
                 b"\xff\xd8"

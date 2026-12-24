@@ -39,12 +39,16 @@ export type Obs = {
 };
 export type Config = {
   model: string;
+  inference_threads: number;
+  focus_mode: "off" | "adaptive" | "crop" | "both";
+  focus_region: number[];
   resolution: number;
   confidence: number;
   retention_days: number;
   clips: boolean;
   mask: boolean;
   movement: boolean;
+  zone_resize_guard: boolean;
 };
 export type Summary = {
   kinds: { kind: string; count: number }[];

@@ -6,6 +6,7 @@ import logging
 import psutil
 from ..core.settings import ROOT
 from ..vision.detection import YoloX, Synthetic, draw
+from ..vision.focus import Focus, TrackFusion
 from ..vision.objects import KnifeReview, MODEL_SHA
 from ..vision.tracking import ByteTracker, Trails
 from ..schemas.zone import Zone
@@ -97,12 +98,24 @@ class Worker:
         paused = 0.0
         try:
             detector = Synthetic() if demo else YoloX(cfg)
+            focus = Focus.from_config(cfg)
+            fusion = TrackFusion(
+                cfg.track_buffer, cfg.confidence, occlusion=focus.occlusion
+            )
             review = KnifeReview()
-            tracker = ByteTracker(cfg.confidence)
+            tracker = ByteTracker(
+                cfg.confidence,
+                overlap=cfg.track_overlap,
+                buffer=cfg.track_buffer,
+                timing=not demo,
+            )
             trails = Trails()
             incidents = IncidentIndex()
             engine = Spatial(
-                [Zone.model_validate(z) for z in zones], movement=cfg.movement
+                [Zone.model_validate(z) for z in zones],
+                movement=cfg.movement,
+                min_coverage=cfg.dwell_coverage,
+                edge_support=True,
             )
             ev = Evidence(cfg.clips)
             proc = psutil.Process()
@@ -110,6 +123,17 @@ class Worker:
             output = Writer(dst)
             tracks = {}
             peak = 0
+
+            def publish(count, timestamp):
+                wall = max(perf_counter() - began, 1e-6)
+                cpu = (
+                    100
+                    * (process_time() - cpu_start)
+                    / wall
+                    / (psutil.cpu_count() or 1)
+                )
+                self.stats(s, count, timestamp, elapsed, peak, wall - paused, cpu)
+
             try:
                 source = self.db.root / "uploads" / (v + ".mpg")
                 if not source.is_file():
@@ -134,18 +158,42 @@ class Worker:
                         if not demo
                         else (detector.detect(image), [])
                     )
-                    boxes = tracker.update(people, w, h, timestamp=t)
+                    if not demo and cfg.focus_mode != "off":
+                        focused = focus.apply(detector, image, people, t)
+                        boxes = fusion.track(
+                            tracker,
+                            people,
+                            focused,
+                            w,
+                            h,
+                            t,
+                            sampled=focus.last_crop == t,
+                        )
+                    else:
+                        boxes = tracker.update(people, w, h, timestamp=t)
                     observations = []
                     engine.expire(t)
                     incidents.expire(engine.states)
                     for b in boxes:
                         trails.push(b, w, h, t)
                         tracks.setdefault(b.id, [t, t])[1] = t
-                        observations.extend(engine.update(b.id, t, b.foot(w, h)))
+                        observations.extend(
+                            engine.update(
+                                b.id,
+                                t,
+                                b.foot(w, h),
+                                score=b.score,
+                                prior=tracker.starts.get(b.id),
+                                width=(b.xyxy[2] - b.xyxy[0]) / w
+                                if cfg.zone_resize_guard
+                                else None,
+                            )
+                        )
                     rendered = draw(
                         masked(image) if cfg.mask else image,
                         boxes,
                         trails.pixels(w, h, t),
+                        candidates=fusion.preview,
                     )
                     observations.extend(review.update(t, candidates, rendered))
                     ev.push(t, rendered)
@@ -160,23 +208,15 @@ class Worker:
                         )
                         incidents.record(obs, event)
                     output.add(t, rendered)
+                    completed = (i, t)
                     elapsed += perf_counter() - start
                     peak = max(peak, proc.memory_info().rss / 1048576)
                     if i % 5 == 1:
-                        self.stats(
-                            s, i, t, elapsed, peak, perf_counter() - began - paused
-                        )
+                        publish(*completed)
                     if demo:
                         self.stop.wait(DEMO_DELAY)
                 if elapsed:
-                    self.stats(
-                        s,
-                        i - (status == "stopped"),
-                        t,
-                        elapsed,
-                        peak,
-                        perf_counter() - began - paused,
-                    )
+                    publish(*completed)
                 with self.db.engine.begin() as c:
                     if tracks:
                         c.exec_driver_sql(
@@ -207,9 +247,10 @@ class Worker:
                 )
                 self.current = None
 
-    def stats(self, s, i, t, elapsed, peak, active):
+    def stats(self, s, i, t, elapsed, peak, active, cpu):
         self.db.write(
-            "update sessions set frames=:i,seconds=:t,active_seconds=:active,fps=:fps,latency=:ms,ram=:ram where id=:s",
+            "update sessions set frames=:i,seconds=:t,active_seconds=:active,fps=:fps,latency=:ms,ram=:ram,cpu_percent=:cpu where id=:s",
+            cpu=cpu,
             s=s,
             i=i,
             t=t,

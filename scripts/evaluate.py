@@ -10,6 +10,7 @@ import psutil
 from backend.app.core.settings import ROOT, defaults
 from backend.app.services.video import frames, demo
 from backend.app.vision.detection import YoloX
+from backend.app.vision.focus import Focus, TrackFusion
 from backend.app.vision.tracking import ByteTracker, Trails
 from backend.app.rules.engine import Spatial
 from backend.app.schemas.zone import Zone
@@ -23,7 +24,7 @@ from backend.app.services.output import Writer
 
 def evaluate(scenes, config):
     detector = YoloX(config)
-    truth, pred, events, observed = [], [], [], []
+    truth, pred, events, observed, associated = [], [], [], [], []
     duration = 0
     count = 0
     peak = 0
@@ -31,11 +32,22 @@ def evaluate(scenes, config):
     start = time.perf_counter()
     for row in scenes:
         scene = row["scene"]
-        tracker = ByteTracker(config.confidence)
+        focus = Focus.from_config(config)
+        fusion = TrackFusion(
+            config.track_buffer, config.confidence, occlusion=focus.occlusion
+        )
+        tracker = ByteTracker(
+            config.confidence,
+            overlap=config.track_overlap,
+            buffer=config.track_buffer,
+            timing=True,
+        )
         trails = Trails()
         engine = Spatial(
             [Zone.model_validate(z) for z in row.get("zones", [])],
             movement=config.movement,
+            min_coverage=config.dwell_coverage,
+            edge_support=True,
         )
         for b in row.get("boxes", []):
             truth.append((scene, b["frame"], "person", b["xyxy"], b.get("track"), 1.0))
@@ -45,22 +57,44 @@ def evaluate(scenes, config):
         for i, (t, image) in enumerate(frames(Path(row["path"]))):
             count += 1
             h, w = image.shape[:2]
-            boxes = detector.analyze(image, tracking=True)[0]
-            tracked = tracker.update(boxes, w, h, timestamp=t)
-            ids = {b.xyxy: b.id for b in tracked}
+            raw = detector.analyze(image, tracking=True)[0]
+            boxes = focus.apply(detector, image, raw, t)
+            tracked = (
+                fusion.track(tracker, raw, boxes, w, h, t, sampled=focus.last_crop == t)
+                if config.focus_mode != "off"
+                else tracker.update(raw, w, h, timestamp=t)
+            )
+            engine.expire(t)
             for b in boxes:
-                if b.score < config.confidence:
+                if b.recovery_only or (
+                    b.score < config.confidence and not (b.adaptive or b.corroborated)
+                ):
                     continue
-                pred.append((scene, i, "person", b.xyxy, ids.get(b.xyxy), b.score))
+                pred.append((scene, i, "person", b.xyxy, None, b.score))
             for b in tracked:
+                associated.append((scene, i, "person", b.xyxy, b.id, b.score))
                 trails.push(b, w, h, t)
-                obs = engine.update(b.id, t, b.foot(w, h))
+                obs = engine.update(
+                    b.id,
+                    t,
+                    b.foot(w, h),
+                    score=b.score,
+                    prior=tracker.starts.get(b.id),
+                    width=(b.xyxy[2] - b.xyxy[0]) / w
+                    if config.zone_resize_guard
+                    else None,
+                )
                 observed.extend(dict(asdict(e), scene=scene) for e in obs)
             trails.pixels(w, h, t)
             peak = max(peak, proc.memory_info().rss / 1048576)
     elapsed = time.perf_counter() - start
     return dict(
         confidence=config.confidence,
+        zone_resize_guard=config.zone_resize_guard,
+        focus_mode=config.focus_mode,
+        focus_region=config.focus_region,
+        track_overlap=config.track_overlap,
+        dwell_coverage=config.dwell_coverage,
         resolution=config.resolution,
         frames=count,
         boxes=len(pred),
@@ -69,6 +103,9 @@ def evaluate(scenes, config):
         peak_mib=peak,
         gpu=None,
         person=box_metrics(truth, pred) if all("boxes" in s for s in scenes) else None,
+        tracked=box_metrics(truth, associated)
+        if all("boxes" in s for s in scenes)
+        else None,
         events=event_metrics(events, observed, duration)
         if all("events" in s and s.get("duration", 0) > 0 for s in scenes)
         else None,

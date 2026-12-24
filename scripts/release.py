@@ -14,15 +14,17 @@ from backend.app.services.video import frames
 from backend.app.services.reports import report_csv
 
 SOURCE = ROOT / "reports/reliability"
-DEST = ROOT / "reports/v12"
+DEST = ROOT / "reports/v13/worker"
 
 
 def items(name, rows):
     return [dict(scene=name, zone=z, kind=k, time=t) for z, k, t in rows]
 
 
-def evaluate_clip(name, row, clip):
+def evaluate_clip(name, row, clip, config=None, *, samples=None):
     with TemporaryDirectory() as temp, TestClient(create(Path(temp))) as c:
+        if config is not None:
+            c.put("/api/config", json=config.model_dump()).raise_for_status()
         data = clip.read_bytes()
         if hashlib.sha256(data).hexdigest() != row["hash"]:
             raise ValueError(f"Changed input {name}")
@@ -41,6 +43,14 @@ def evaluate_clip(name, row, clip):
         until = start + 180
         while True:
             run = c.get(session).json()
+            if samples is not None and run["frames"] != last and run["frames"]:
+                samples.append(
+                    dict(
+                        frames=run["frames"],
+                        seconds=perf_counter() - start,
+                        peak_mib=run["ram"],
+                    )
+                )
             if run["status"] != "running":
                 break
             if run["frames"] != last:
@@ -98,7 +108,7 @@ def summarize(base, prior, runs):
         old += items(name, row["observed"])
         new += items(name, runs[name]["observed"])
     versions = []
-    for version, events in [("1.0", old), ("1.1", prior["events"]), ("1.2", new)]:
+    for version, events in [("1.0", old), ("1.1", prior["events"]), ("1.3-dev", new)]:
         audit = audit_events(truth, events)
         versions.append(dict(version=version, **audit["metrics"]))
     kinds = []

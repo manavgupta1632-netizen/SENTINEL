@@ -1,4 +1,5 @@
 import Scenarios from "./components/Scenarios";
+import Benchmarks, { VisitComparison, DensityComparison } from "./components/Benchmarks";
 import { RegionForm } from "./components/RegionForm";
 import { EditorVideo } from "./components/EditorVideo";
 import { createRoot } from "react-dom/client";
@@ -64,6 +65,8 @@ function App() {
     [error, err] = useState(""),
     [busy, B] = useState(false),
     [ready, R] = useState<boolean>(),
+    [detector, setDetector] = useState(""),
+    [models, setModels] = useState<string[]>([]),
     [cfg, C] = useState<Config>(),
     [summary, A] = useState<Summary>({ kinds: [], reviews: [] }),
     [mode, M] = useState(false),
@@ -113,6 +116,8 @@ function App() {
     S(ss);
     E(es.map((group) => ({ ...group.timeline[0], ...group })));
     R(h.ready);
+    setDetector(h.detector);
+    setModels(h.available_models ?? []);
 
     select((prev) => {
       const id = prev || sessionStorage.getItem("sentinel.source");
@@ -139,11 +144,22 @@ function App() {
   }, []);
   useEffect(() => {
     if (!active) return;
-    const interval = setInterval(
-      () => refresh().catch((e) => err(String(e))),
-      550,
-    );
-    return () => clearInterval(interval);
+    let cancelled = false;
+    let timer: number;
+    async function poll() {
+      try {
+        await refresh();
+      } catch (e) {
+        if (!cancelled) err(String(e));
+      } finally {
+        if (!cancelled) timer = window.setTimeout(poll, 550);
+      }
+    }
+    timer = window.setTimeout(poll, 550);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [active?.id]);
   useEffect(() => {
     let current = true;
@@ -335,7 +351,7 @@ function App() {
           ) : (
             <span className="pill">
               {ready
-                ? "YOLOX · CPU"
+                ? detector + " · CPU"
                 : ready === false
                   ? "Model unavailable"
                   : "Connecting…"}
@@ -412,7 +428,7 @@ function App() {
                 {vid?.demo
                   ? "Synthetic · Mock detections"
                   : ready
-                    ? "YOLOX · CPU"
+                    ? detector + " · CPU"
                     : ready === false
                       ? "Missing weights"
                       : "Connecting…"}
@@ -444,8 +460,10 @@ function App() {
               <article className="progressBox">
                 <div className="toolbar">
                   <strong>
-                    {run.status === "paused" ? "Paused" : "Processing"} ·{" "}
+                    {run.status === "paused" ? "Paused" : run.status === "stopping" ? "Stopping" : "Processing"} ·{" "}
                     {run.frames} frames
+                    {run.duration != null && run.duration > 0 &&
+                      " · " + Math.min(99, Math.floor(100 * run.seconds / run.duration)) + "%"}
                   </strong>
                   {run.duration &&
                   run.seconds > 0 &&
@@ -468,13 +486,7 @@ function App() {
                 <progress
                   aria-label="Recording progress"
                   max={run.duration || 1}
-                  value={
-                    run.duration
-                      ? run.seconds < run.duration
-                        ? run.seconds
-                        : undefined
-                      : undefined
-                  }
+                  value={run.duration ? Math.min(run.seconds, run.duration * 0.99) : undefined}
                 />
               </article>
             )}
@@ -586,7 +598,7 @@ function App() {
                           Start
                         </button>
                         <button
-                          disabled={!running || active?.status === "stopping"}
+                          disabled={!running || busy || active?.status === "stopping"}
                           onClick={() =>
                             act(() =>
                               api(
@@ -605,7 +617,7 @@ function App() {
                           {run?.status === "paused" ? "Resume" : "Pause"}
                         </button>
                         <button
-                          disabled={!running}
+                          disabled={!running || busy || active?.status === "stopping"}
                           onClick={() =>
                             act(() =>
                               api("/sessions/" + run?.id + "/stop", "POST"),
@@ -638,6 +650,10 @@ function App() {
                     {[
                       ["Frames", run?.frames],
                       ["Processing FPS", run?.fps?.toFixed(1)],
+                      ["Mean CPU", run?.cpu_percent == null ? null : run.cpu_percent.toFixed(1) + "%"],
+                      ["Peak RAM", run?.ram == null ? null : Math.round(run.ram) + " MiB"],
+                      ["Mean frame time", run?.latency == null ? null : Math.round(run.latency) + " ms"],
+                      ["Active time", run?.active_seconds == null ? null : stamp(run.active_seconds)],
                       [
                         "Tracks in events",
                         new Set(
@@ -723,7 +739,7 @@ function App() {
                     U(true);
                   }}
                   back={() => go(0)}
-                  busy={busy}
+                  busy={busy || (!!vid && loaded !== v)}
                   lock={B}
                 />
               ) : (
@@ -852,6 +868,9 @@ function App() {
             </div>
           </>
         )}
+        {page === 4 && <DensityComparison />}
+        {page === 4 && <Benchmarks />}
+        {page === 4 && <VisitComparison />}
         {(page === 3 || page === 4) && (
           <Suspense fallback={<progress />}>
             <Reports
@@ -871,6 +890,29 @@ function App() {
           <div className="split">
             <article className="form" onChange={() => save(false)}>
               <h2>Analysis defaults</h2>
+              <datalist id="local-models">
+                {models.map((path) => (
+                  <option key={path} value={path} />
+                ))}
+              </datalist>
+              <label>
+                CPU inference threads
+                <select
+                  value={cfg.inference_threads}
+                  onChange={(e) =>
+                    C({ ...cfg, inference_threads: Number(e.target.value) })
+                  }
+                >
+                  <option value={1}>1 · Lowest CPU use</option>
+                  <option value={2}>2 · Laptop default</option>
+                  <option value={3}>3 · Higher CPU use</option>
+                  <option value={4}>4 · Original setting</option>
+                </select>
+              </label>
+              <p>
+                Applies to the next analysis. Video decoding and encoding use
+                separate threads.
+              </p>
               {(
                 ["model", "confidence", "resolution", "retention_days"] as const
               ).map((k, i) => (
@@ -885,6 +927,7 @@ function App() {
                   }
                   <input
                     type={i ? "number" : "text"}
+                    list={i ? undefined : "local-models"}
                     step="any"
                     value={cfg[k]}
                     onChange={(e) =>
@@ -893,7 +936,52 @@ function App() {
                   />
                 </label>
               ))}
-              {(["clips", "mask", "movement"] as const).map((k, i) => (
+              <label>
+                Small-person detection · experimental
+                <select
+                  value={cfg.focus_mode}
+                  onChange={(e) =>
+                    C({ ...cfg, focus_mode: e.target.value as typeof cfg.focus_mode })
+                  }
+                >
+                  <option value="off">Off · standard tracking</option>
+                  <option value="adaptive">Adaptive confidence</option>
+                  <option value="crop">Selective crop</option>
+                  <option value="both">Crop and adaptive confidence</option>
+                </select>
+              </label>
+              {cfg.focus_mode !== "off" && (
+                <>
+                  <p>
+                    These settings apply to all recordings. Use a fixed camera.
+                      Amber boxes marked ? are unassigned detections. They
+                      cannot trigger alerts until assigned to a track.
+                    Cropping adds up to five model passes per video second.
+                  </p>
+                  <p>
+                    Focus rectangle in percentages from the top left. Set the
+                    right and bottom edges at least 5 percentage points beyond
+                    the left and top edges.
+                  </p>
+                  {["Left", "Top", "Right", "Bottom"].map((label, i) => (
+                    <label key={label}>
+                      {label} edge (%)
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={Math.round(cfg.focus_region[i] * 100)}
+                        onChange={(e) => {
+                          const focus_region = [...cfg.focus_region];
+                          focus_region[i] = Number(e.target.value) / 100;
+                          C({ ...cfg, focus_region });
+                        }}
+                      />
+                    </label>
+                  ))}
+                </>
+              )}
+              {(["clips", "mask", "movement", "zone_resize_guard"] as const).map((k, i) => (
                 <label key={k}>
                   <input
                     type="checkbox"
@@ -905,6 +993,7 @@ function App() {
                       "Store short evidence clips",
                       "Pixelate derived video and snapshots",
                       "Observe turns, repeat visits and stationary periods in restricted zones",
+                      "Experimental zone filter · delay ambiguous transitions when a box changes width. May miss real crossings.",
                     ][i]
                   }
                 </label>
@@ -947,7 +1036,9 @@ function App() {
                 <p>Checking storage…</p>
               )}
               <h2>Fixed-camera analysis</h2>
-              <p>Person · YOLOX {ready ? "available" : "missing"}</p>
+              <p>
+                Person · {detector} {ready ? "available" : "missing"}
+              </p>
               <p>
                 Use fixed-camera footage. Fence observations describe region
                 occupancy only.

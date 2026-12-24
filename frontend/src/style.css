@@ -537,3 +537,11 @@ a.inline {
   .comparison .inspectClip {padding:0;text-decoration:none;background:none}
   .comparison .stats {grid-template-columns:repeat(4,1fr)}
 }
+
+.density { margin-bottom: 16px; }
+.density a { color: var(--accent); }
+.tableScroll { overflow-x: auto; }
+.density table { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.density tbody tr:nth-child(4n+1), .density tbody tr:nth-child(4n+2) { background: #152536; }
+.progressBox strong, .stats strong { font-variant-numeric: tabular-nums; }
+.stats strong { overflow-wrap: anywhere; }

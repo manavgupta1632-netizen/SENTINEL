@@ -34,6 +34,7 @@ class Evidence:
         target = io.BytesIO()
         with av.open(target, "w", format="mp4") as out:
             s = out.add_stream("libx264", rate=5)
+            s.codec_context.thread_count = 1
             s.width, s.height, s.pix_fmt = 480, 270, "yuv420p"
             for _, image in self.history:
                 for packet in s.encode(

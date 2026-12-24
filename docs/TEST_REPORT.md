@@ -1,5 +1,44 @@
 # SENTINEL TEST_REPORT
 
+## Dashboard quality pass
+
+103 backend tests passed in 65.60 seconds. Six Playwright tests passed in 1.4 minutes on Chrome with an isolated local database, including a simulated camera, delayed session responses, 390 px layout, saved zones and settings, review actions, local exports and all four synthetic scenarios. The production build, Ruff F/E401 and whitespace checks passed. Warnings remain for the Starlette test client, intentional duplicate timestamps, console color flags and Lucide client directives. This pass did not measure detector accuracy or exercise physical camera hardware.
+
+Run from the repository root in PowerShell with the virtual environment active and the frontend dependencies installed.
+
+~~~powershell
+python -m pytest -q
+ruff check --select F,E401 backend scripts
+git diff --check
+Set-Location frontend
+npm.cmd run build
+npm.cmd test -- --workers=1
+~~~
+
+## Additional CAVIAR coverage
+
+All 92 backend tests passed in 46.96 seconds with the existing Starlette and repeated-timestamp warnings. Tests cover size bins, one-to-one matching, empty and incomplete data, fresh trackers, coordinate restoration and validation-set exclusion. The [development report](WINDOWS13.md) records 10 detector settings, two orientation experiments and five event replays. Ruff F/E401 and whitespace checks passed.
+
+## Tracking continuity experiments
+
+The [association report](ASSOCIATION13.md) records the cached development replay, baseline equivalence check and validation results. Five additional tests cover 5 Hz starts, stale samples, crop exclusions and continuity at both native frame rates. The backend suite passed 88 tests with two existing warnings.
+
+## Independent recording check
+
+All 83 backend tests passed in 84.99 seconds. Added coverage for 25 Hz timing, native image width and one-to-one matching. The existing Starlette deprecation and intentional repeated-timestamp warnings remain. Ruff F/E401 and whitespace checks passed. No frontend changes in this phase. The [holdout report](HOLDOUT13.md) records all four modes and the separate 16-alert development audit.
+
+## V1.3 development verification
+
+The full MOT17 visit follow-up passed 56 backend tests in 33.26 seconds and four Chrome workflows in 1.2 minutes. Chrome checked both sampling rows against the local API. Backend tests cover interrupted cache reuse, invalid report counts, simultaneous visits, missing labels, re-entry and an unrelated track reaching the same dwell threshold. The production build, Ruff and whitespace checks passed. Existing Starlette deprecation and Vite directive warnings remain. Run `python -m pytest -q`, `npm.cmd --prefix frontend run build` and `npm.cmd --prefix frontend test` after [generating the two local visit reports](EVALUATION.md#mot17-prolonged-visits).
+
+The MOT17 follow-up ran two 90-frame excerpts on each detector using one inference thread. All 17 targeted tests passed across test_v13.py, test_metrics.py and test_release.py, including coordinate conversion, count pooling and exclusion of development footage. Ruff and whitespace checks passed. The Starlette deprecation warning remains. See [the MOT17 comparison](V1.3_REPORT.md#external-development-check-on-mot17).
+
+The laptop follow-up passed 47 backend tests, including backward-compatible thread settings, invalid thread limits and simultaneous-event coverage. The two-thread CPU smoke test reproduced all observed events and timestamps for both detectors on the same 95 frames. See [the laptop follow-up](V1.3_REPORT.md#laptop-defaults-and-follow-up).
+
+45 backend tests passed in 36.54 seconds on the final run. All four Chrome workflows passed in 1.3 minutes, including the development and validation table check. TypeScript and Vite production build, Ruff F/E401, offline lock and whitespace checks passed. The prior Starlette deprecation and Vite directive warnings remain.
+
+The initial Browse3 experiment rejected a 150-frame request on a 134-frame prefix. Retested all models with 120 frames for each validation recording. All candidate checkpoints passed local digest and still-image checks. See [comparison and reproduction commands](V1.3_REPORT.md). No independent test or training run was attempted.
+
 See the [V1.1 reliability report](RELIABILITY.md) for the current measurements, scope and outstanding checks. Earlier checkpoints below describe the version tested at the time.
 
 Phase 1 OpenCV basketball repeated five frames, 10 boxes, 6.76 processing FPS including encode, excluding model load. Reproduce with python -m pytest -s backend/tests/test_detection.py. No accuracy inference.
@@ -53,6 +92,46 @@ See [physical fence and lobby tests](CCTV_TESTS.md#physical-fences-and-additiona
 
 33 backend cases passed in 37.54 seconds with one Starlette TestClient deprecation warning. Three Chrome workflows passed in 1.4 minutes after updating the previous disabled-control expectation to check that experimental controls are absent. Production TypeScript and Vite build passed with lucide-react module directive warnings. Ruff F and E401 checks, Git whitespace and offline uv lock checks passed. No failing automated cases remain. Tests used isolated databases, including a version 1 fixture. See [the measured limitations](RELIABILITY.md) before interpreting these results.
 
+## V1.3 tracking and prolonged presence
+
+After the 51-miss audit, `python -m pytest -q` passed 63 tests in 175.82 seconds with the existing Starlette warning. New checks cover clipped feet, ambiguous corners, concave regions, overlap assignment, miss categories and ID recovery versus expiry. The cached MOT17 and CAVIAR replays completed. See [results and regressions](V1.3_REPORT.md#audit-of-51-missed-visits). No frontend changes or new browser run in this iteration.
+
+The full backend suite passed 59 tests in 33.82 seconds with one Starlette TestClient deprecation warning. All four Chrome workflows passed, including the updated benchmark comparison. The production build passed with lucide-react directive warnings. Ruff F/E401 and Git whitespace checks passed.
+
+Repeat with `python -m pytest -q`, `npm.cmd --prefix frontend run build` and `npm.cmd --prefix frontend test`. The regression tests cover sparse visits, repeated timestamps, short occlusions, expiry, weak box associations and persisted evidence explanations. For the separate cached recording comparisons see [evaluation commands](EVALUATION.md#tracking-and-dwell-comparison) and [measured results](V1.3_REPORT.md). Passing software tests does not establish the 70% event quality target.
+
 ## V1.2 verification
 
 39 backend tests passed in 42.15 s. Four Chrome workflows passed in 1.4 minutes. The build, Ruff F/E401 and offline lock checks passed. Starlette reported a TestClient deprecation warning. Vite reported ignored lucide-react client directives. Variable-rate metadata initially reported 0.393 s for a final frame at 0.600 s. The added guard suppresses the estimate for this inconsistent header. Video timestamps remain authoritative. See [release report](V1.2_REPORT.md).
+
+## V1.3 small-person modes
+
+The full backend suite passed 67 tests in 47.56 seconds with the existing Starlette warning. The four focus tests also passed after the final 5% rectangle rounding fix. They exercise clipping, duplicate handling, crop rate limits, adaptive activation, raw score preservation, defaults, invalid regions and a local YOLOX image smoke test. Production TypeScript and Vite build passed with existing lucide-react warnings. All four Playwright workflows passed with one worker in 1.3 minutes, including saving the combined mode, reloading the rectangle and switching off. Ruff F/E401 and Git whitespace checks passed.
+
+Run `python -m pytest -q`, `npm.cmd --prefix frontend run build` and `npm.cmd --prefix frontend test -- --workers=1`. The separate [MOT17 replay](EVALUATION.md#small-person-comparison) found more small boxes and lower visit F1. No live camera or independent validation was used.
+
+## V1.3 tracking and detection fusion
+
+The subsequent occlusion audit passed all 76 backend tests in 61.44 seconds, including four new tests for current-frame evidence, repeated timestamps, near-edge jitter and simultaneous unmatched alerts. Warnings were the existing Starlette deprecation and an expected duplicate timestamp in the tracker regression test. Ruff F/E401 and whitespace checks passed. Run `python -m pytest -q` and the [cached comparisons](EVALUATION.md#occlusion-audit). The CSV was checked for 47 misses and 28 extras. No frontend changes or browser rerun in this iteration.
+
+All 72 backend tests passed in 99.42 seconds with the existing Starlette TestClient deprecation warning. Five new cases cover preservation of active IDs, ambiguous matches, resolution changes, timestamp-based confirmation at two rates, gap expiry and preview-only proposals. The targeted focus and fusion suite passed all nine cases. Production TypeScript and Vite build succeeded. Four browser workflows passed with one worker in 1.3 minutes. Ruff F/E401 and Git whitespace checks passed.
+
+Run `python -m pytest -q`, `npm.cmd --prefix frontend run build` and `npm.cmd --prefix frontend test -- --workers=1`. The [four-mode comparison](V1.3_REPORT.md#tracking-and-detection-fusion) used the same cached full and cropped detections at 30 and 5 Hz. See [commands](EVALUATION.md#small-person-comparison). Small-box proposal scores stayed unchanged in all eight replay comparisons. The event and tracking tradeoffs are reported separately.
+
+## V1.3 motion recovery, perspective and timing
+
+The full backend suite passed 81 tests in 52.94 seconds. The 21 targeted tests passed again after the short-duration timing adjustment. Warnings were the existing Starlette deprecation and the expected duplicate timestamp in the regression fixture. Ruff F/E401 and Git whitespace checks passed. No frontend files changed in this iteration. Run `python -m pytest -q` and the [cached comparison commands](EVALUATION.md#stability-comparison).
+
+All five 30 Hz comparisons matched the same 22 reference visits. The timing regression check with CAVIAR kept 16 development matches and eight extras, with mean absolute timing error falling from 80 to 70 ms. Same-site validation remained at two matches, zero extras and 40 ms. To repeat, pass timing=True and edge_support=True in the CAVIAR score call in EVALUATION.md. This checks start timing only. The new perspective and recovery measurements are from MOT17.
+
+## Zone transition audit
+
+All 95 backend tests passed in 77.73 seconds with two existing warnings. The [audit](ZONE_AUDIT13.md) includes the original and rotated event traces, paired five-model replays, MOT consistency checks and reproduction commands. Tests cover width ambiguity, genuine translation, expiry, fence behaviour and API settings persistence.
+
+## Two additional MOT20 recordings and evidence checks
+
+The [follow-up report](FOLLOWUP13.md) records the one-thread worker benchmark and separate annotation and video runs. All 98 tests passed in 84.45 seconds with the same two warnings. New coverage checks consecutive source frames, one-to-one association by label, direction and time, and unsupported timing matches. Both worker runs verified pending snapshots, complete annotated output and temporary data cleanup.
+
+## Evidence review and full station benchmark
+
+All 102 backend tests passed in 96.88 seconds with the two existing warnings. New tests cover containment versus overlap, disjoint boxes, sensitivity denominators and sampling intervals. The [diagnostic report](DIAGNOSTICS13.md) includes the full 429-frame worker verification, timing and memory measurements, and the two disputed matches.

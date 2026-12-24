@@ -1,4 +1,9 @@
 import { test, expect } from "@playwright/test";
+import { stamp } from "../src/services/api";
+test("displayed time rolls over at minute boundaries", () => {
+  expect(stamp(59.98)).toBe("01:00.0");
+  expect(stamp(60.06)).toBe("01:00.1");
+});
 test("demo to reviewed evidence and upload", async ({ page, request }) => {
   await page.goto("/");
   const click = (name: string) =>
@@ -162,11 +167,24 @@ test("unnamed regions, validation, editing and persistence", async ({
   await expect(page.getByText(/Regions have changed/)).toBeVisible();
   await button("Settings").click();
   await page.getByLabel(/Minimum confidence/).fill("0.52");
+  await expect(page.getByLabel("CPU inference threads")).toHaveValue("2");
+  await page.getByLabel("CPU inference threads").selectOption("1");
+  await page.getByLabel(/Experimental zone filter/).check();
+  await page.getByLabel(/Small-person detection/).selectOption("both");
+  await page.getByLabel("Left edge (%)").fill("20");
   await button("Save settings").click();
   await expect(page.getByText("Saved for future runs.")).toBeVisible();
   await page.reload();
   await button("Settings").click();
   await expect(page.getByLabel(/Minimum confidence/)).toHaveValue("0.52");
+  await expect(page.getByLabel("CPU inference threads")).toHaveValue("1");
+  await expect(page.getByLabel(/Experimental zone filter/)).toBeChecked();
+  await page.getByLabel(/Experimental zone filter/).uncheck();
+  await expect(page.getByLabel(/Small-person detection/)).toHaveValue("both");
+  await expect(page.getByLabel("Left edge (%)")).toHaveValue("20");
+  await page.getByLabel(/Small-person detection/).selectOption("off");
+  await button("Save settings").click();
+  await expect(page.getByText("Saved for future runs.")).toBeVisible();
 });
 
 test("preset workflow across all available scenarios", async ({
@@ -232,6 +250,49 @@ test("version comparison, filtering and local exports", async ({
     .getByRole("button", { name: "Model Evaluation", exact: true })
     .click();
   const data = await (await request.get("/api/comparison")).json();
+  const models = await (await request.get("/api/benchmarks")).json();
+  const visits = await (await request.get("/api/benchmarks/visits")).json();
+  const density = await (await request.get("/api/benchmarks/density")).json();
+  if (density.length) {
+    const table = page.getByRole("table", { name: "Recording comparison" });
+    await expect(table.locator("tbody tr")).toHaveCount(density.length);
+    await expect(table.locator("tbody tr").first()).toContainText(
+      density[0].scene,
+    );
+    const csv = page.waitForEvent("download");
+    await page.getByText("Download comparison CSV").click();
+    expect((await csv).suggestedFilename()).toBe("sentinel-density.csv");
+  } else {
+    await expect(
+      page.getByText("No local recording comparison available."),
+    ).toBeVisible();
+  }
+  if (visits.length) {
+    const table = page.getByRole("table", { name: "Prolonged visit results" });
+    await expect(table.locator("tbody tr")).toHaveCount(visits.length);
+    for (const run of visits) {
+      const row = table.getByRole("row").filter({ hasText: run.hz + " Hz" });
+      await expect(row.locator("td").nth(4)).toHaveText(String(run.tp));
+      if (run.switches !== undefined) {
+        await expect(row.locator("td").nth(5)).toHaveText(
+          `${run.previous_switches} → ${run.switches}`,
+        );
+      }
+      await expect(row.locator("td").nth(2)).toHaveText(run.later.join(" / "));
+    }
+  }
+  if (models.length) {
+    await expect(page.getByText("Local detector comparison")).toBeVisible();
+    await expect(page.locator("#benchmarks tbody tr")).toHaveCount(
+      models.filter((m: { subset: string }) => m.subset === "development")
+        .length,
+    );
+    await page.locator("#benchmarks select").selectOption("validation");
+    await expect(page.locator("#benchmarks tbody tr")).toHaveCount(
+      models.filter((m: { subset: string }) => m.subset === "validation")
+        .length,
+    );
+  }
   if (!data) {
     await expect(page.getByText(/No local benchmark/)).toBeVisible();
     return;
@@ -269,4 +330,39 @@ test("version comparison, filtering and local exports", async ({
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+});
+
+test("slow refresh, live resources and stop while paused", async ({ page }) => {
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Synthetic demo").click();
+  await button("Start").click();
+  await expect(page.getByLabel("Recording progress")).toBeVisible();
+  await page.route("**/api/sessions", async (route) => {
+    const response = await route.fetch();
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await route.fulfill({ response });
+  });
+  await expect(page.locator(".progressBox")).toContainText(/[1-9][0-9]*%/, {
+    timeout: 8000,
+  });
+  await expect(
+    page.locator(".stats article").filter({ hasText: "Mean CPU" }),
+  ).toContainText(/\d+\.\d%/);
+  await expect(
+    page.locator(".stats article").filter({ hasText: "Peak RAM" }),
+  ).toContainText(/\d+ MiB/);
+  await button("Pause").click();
+  await expect(button("Resume")).toBeEnabled();
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await button("Stop").click();
+  await expect(page.getByText("stopped", { exact: true })).toBeVisible({
+    timeout: 10000,
+  });
+  await expect(button("Stop")).toBeDisabled();
+  await expect(page.getByLabel("Recording progress")).toHaveCount(0);
 });

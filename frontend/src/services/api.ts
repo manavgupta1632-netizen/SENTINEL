@@ -15,7 +15,11 @@ export async function api<T = any>(
   }
   return r.json();
 }
-export const stamp = (t: number) =>
-  String(Math.floor(t / 60)).padStart(2, "0") +
-  ":" +
-  (t % 60).toFixed(1).padStart(4, "0");
+export const stamp = (t: number) => {
+  const tenths = Math.round(t * 10);
+  return (
+    String(Math.floor(tenths / 600)).padStart(2, "0") +
+    ":" +
+    ((tenths % 600) / 10).toFixed(1).padStart(4, "0")
+  );
+};
