@@ -19,7 +19,7 @@ These workloads use different references. No overall average is reported. A high
 
 ## Application and hardware
 
-The baseline supports movement patterns, virtual lines, prolonged presence and simulated fence regions. These observations require human interpretation. No validated firearm assessment is included. The [full station run](DIAGNOSTICS13.md#full-station-video-benchmark) took 175.48 seconds for 17.16 seconds of footage at one inference thread. Peak process RSS reached 368.81 MiB. This supports prerecorded demonstrations. Longer thermal stability and real-time operation are unverified.
+The baseline supports movement patterns, virtual lines, prolonged presence and simulated fence regions. These observations require human interpretation. The [full station run](DIAGNOSTICS13.md#full-station-video-benchmark) took 175.48 seconds for 17.16 seconds of footage at one inference thread. Peak process RSS reached 368.81 MiB. This supports prerecorded demonstrations. Longer thermal stability and real-time operation are unverified.
 
 ## Verification and next decision
 

@@ -1,3 +1,4 @@
+import { liveFeed } from "./liveFeed";
 import Scenarios from "./components/Scenarios";
 import Benchmarks, { VisitComparison, DensityComparison } from "./components/Benchmarks";
 import { RegionForm } from "./components/RegionForm";
@@ -251,32 +252,35 @@ function App() {
       </button>
     </div>
   );
+  const rows = page === 0 ? liveFeed(list) : list;
   const cards = (
     <div className="cards">
-      {list.length ? (
-        list.map((e) => (
+      {rows.length ? (
+        rows.map((e) => (
           <button
             key={e.id}
             className={
               "card " + (page === 2 && incident.id === e.id ? "chosen" : "")
             }
             onClick={() => {
-              pick(e.id);
-              showSnapshot(0);
+              pick("groupId" in e ? e.groupId : e.id);
+              showSnapshot("groupId" in e ? e.id : 0);
               if (!page) {
                 F("");
-                H("");
+                H(v);
                 go(2);
               }
             }}
           >
-            <span className="dot" />
+            <span className="dot" data-kind={page === 0 ? e.kind : undefined} />
             <div>
               <b>{e.kind}</b>
-              <small>
-                {e.timeline.length} observation
-                {e.timeline.length === 1 ? "" : "s"}
-              </small>
+              {"timeline" in e && (
+                <small>
+                  {e.timeline.length} observation
+                  {e.timeline.length === 1 ? "" : "s"}
+                </small>
+              )}
               <small>
                 {e.zone}
                 {e.track !== null ? " #" + e.track : ""}
@@ -760,7 +764,7 @@ function App() {
                 <article>
                   <div className="toolbar">
                     <h2>Incident feed</h2>
-                    <span className="pill">{list.length}</span>
+                    <span className="pill">{rows.length}</span>
                   </div>
                   {cards}
                   <button

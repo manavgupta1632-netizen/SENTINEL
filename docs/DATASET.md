@@ -38,7 +38,7 @@ Optional smoke fixture from [OpenCV samples](https://github.com/opencv/opencv/bl
 
 ## Object module
 
-The verified [OpenCV Zoo class list](https://github.com/opencv/opencv_zoo/blob/main/models/object_detection_yolox/demo.py) supplies person (zero-based 0) and knife (43). Experimental knife review is opt-in per uploaded recording or selected explicitly via the kitchen demo. The separate specialist manifest remains disabled. No firearm class is used. The model score is uncalibrated and cannot establish possession or intent.
+The verified [OpenCV Zoo class list](https://github.com/opencv/opencv_zoo/blob/main/models/object_detection_yolox/demo.py) supplies person (zero-based 0) and knife (43). Experimental knife review is opt-in per uploaded recording or selected explicitly via the kitchen demo. The separate specialist manifest remains disabled. The model score is uncalibrated and cannot establish possession or intent.
 
 The demo uses [Santoku knife](https://commons.wikimedia.org/wiki/File:Santoku_knife.jpg) by Plonk420, [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/). The local demo repeats the image in an H.264 video at 4 Hz for three seconds. Keep the attribution with visual derivatives, including annotations, and distribute them under the same terms. Reproduce with `python -m scripts.sample` from the activated environment. SHA-256 is 74e9e0056691901f53b5b6675394d54880f555ef316925d5d94f7f47fe2a176f.
 

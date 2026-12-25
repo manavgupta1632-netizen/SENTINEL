@@ -52,7 +52,7 @@
 - [x] Add a one-configuration independent test command. See [V1.3](V1.3_REPORT.md).
 - [ ] Obtain independently annotated positive and negative recordings. DATA-01 remains open.
 - [ ] Reach 70% each for independent event precision, recall and F1. No candidate approved yet.
-- [ ] Revisit V1.4 research only after V1.3. No firearm model was added.
+- [ ] Revisit V1.4 research only after V1.3.
 
 ## V1.2 implementation checklist
 
@@ -286,4 +286,4 @@ Results and reproduction steps are in [RELIABILITY.md](RELIABILITY.md). New site
 - [x] Audited 35 post-gap and five adjacent ID changes. Compared four settings on MOT15 crossings and visits. See DIAGNOSTICS13.md.
 - [x] Compared 21 / 0.10 across five MOT17/20 views with and without crops. Retain 0.15. See DIAGNOSTICS13.md.
 - [x] Reconciled all 255 crop-mode misses. Development evaluation closed in [V13_CLOSEOUT.md](V13_CLOSEOUT.md).
-- [ ] Independent acceptance remains open under DATA-01. Keep firearm research separate and disabled in the demo.
+- [ ] Independent acceptance remains open under DATA-01.

@@ -215,9 +215,20 @@ test("preset workflow across all available scenarios", async ({
     await expect(page.getByText("completed", { exact: true })).toBeVisible({
       timeout: 40000,
     });
+    const feed = page.locator(".card b");
+    if (name === "Restricted movement") {
+      await expect(feed.filter({ hasText: /^re-entry$/ })).toHaveCount(1);
+      await expect(feed.filter({ hasText: /^repeat visit$/ })).toHaveCount(0);
+    }
+    if (name === "Fence region") {
+      await expect(feed).toHaveText(["fence entry", "fence exit"]);
+      await feed.last().click();
+      await expect(page.locator('.timeline button[aria-pressed="true"]')).toContainText("fence exit");
+    } else {
+      await click("Review history");
+    }
     if (name !== "Restricted movement")
       await expect(page.locator(".card")).toHaveCount(1);
-    await click("Review history");
     if (name === "Restricted movement")
       await expect(page.locator(".card").first()).toContainText("entry");
     for (const kind of events) {

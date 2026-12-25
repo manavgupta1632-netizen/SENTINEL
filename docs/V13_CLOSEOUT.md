@@ -4,7 +4,7 @@
 
 ## What to demonstrate
 
-Use start.cmd for local, human-reviewed demonstrations. Keep YOLOX-S on CPU at confidence 0.45 and ByteTrack buffer 21 with overlap 0.15 for the reference configuration. Leave crop and experimental filtering optional. The dashboard supports recording review, zone editing, trajectories, explanations, evidence and grouped incidents. Movement observations are rule-based. Fence observations indicate simulated region occupancy. Neither feature has independent site validation. Firearm assessment remains hidden and unvalidated.
+Use start.cmd for local, human-reviewed demonstrations. Keep YOLOX-S on CPU at confidence 0.45 and ByteTrack buffer 21 with overlap 0.15 for the reference configuration. Leave crop and experimental filtering optional. The dashboard supports recording review, zone editing, trajectories, explanations, evidence and grouped incidents. Movement observations are rule-based. Fence observations indicate simulated region occupancy. Neither feature has independent site validation.
 
 ## Results by workload
 
@@ -53,6 +53,6 @@ From the repository root with the project Python environment active, run the fol
 
 The per-visit records remain local under reports/v13/holdout/closure.json. See [diagnostics](DIAGNOSTICS13.md), [test report](TEST_REPORT.md), [evaluation protocol](EVALUATION.md) and [DATA-01](MANUAL_TASKS.md). The final manifest was absent. No final evaluation was run. MOT15 development folders and known checksums are now excluded from final scoring.
 
-For independent acceptance, reserve unseen recording groups with exhaustive human-reviewed event intervals and fully reviewed negatives. Keep the current benchmark frozen. A separate research phase can assess firearm dataset permissions, supported classes, ordinary-object controls and review requirements. Do not present firearm capability in the main demonstration.
+For independent acceptance, reserve unseen recording groups with exhaustive human-reviewed event intervals and fully reviewed negatives. Keep the current benchmark frozen.
 
 Verification completed locally. The full backend suite passed 140 tests in 80.05 seconds with two existing warnings. After extending MOT15 isolation, 17 focused tests passed with one warning. The frontend production build passed with lucide-react directive warnings. All seven browser tests passed using one worker in 1.5 minutes. The closure replay accounted for 311 visits. No independent final score was produced.

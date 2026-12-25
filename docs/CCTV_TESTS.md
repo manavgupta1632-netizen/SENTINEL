@@ -21,7 +21,7 @@ Times are seconds from the start of each excerpt. The same event logic was appli
 
 The original MPEG segment decodes 171 frames. The same two events also occurred when limiting it to the first 160 decoded frames. Its annotation alignment uses the first decodable timestamp of 21.3597 s, the source's initial timing offset of 0.2397 s and 25 Hz. The comparison tests repeat visits. Repeated direction reversals remain covered by deterministic fixtures only.
 
-**Object check failed.** At the existing 0.30 knife score threshold the model returned zero candidates for 19 labelled images containing one knife each. Recall on this small set was 0/19. Precision is undefined. No knife candidate appeared in the CAVIAR excerpts. These recordings do not provide exhaustive object labels. The existing kitchen-still demo cannot establish effectiveness on handheld objects. There is no firearm or person-to-object association test.
+**Object check failed.** At the existing 0.30 knife score threshold the model returned zero candidates for 19 labelled images containing one knife each. Recall on this small set was 0/19. Precision is undefined. No knife candidate appeared in the CAVIAR excerpts. These recordings do not provide exhaustive object labels. The existing kitchen-still demo cannot establish effectiveness on handheld objects. No person-to-object association was tested.
 
 ## Changes and remaining limits
 

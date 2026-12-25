@@ -95,7 +95,7 @@ The Windows CPU run passed 24 backend tests in 30.74 s. Three Chrome workflows p
 | Simulated fence | 2.4 s entry and 3.8 s exit |
 | Santoku repeated still | One pending candidate at 0.0 s, rounded score 0.39 on the encoded frame. Dismissal persisted. |
 
-The same uploaded sample produced no candidate by default and one when explicitly enabled. No candidate appeared on the basketball control. Raw kitchen stills produced different maximum class scores. Santoku scored 0.369 and Chef's knife scored 0.244, a miss at the 0.30 prototype threshold. These development samples informed the exercise and are not held-out validation. No firearm or person-carrying-weapon test was performed.
+The same uploaded sample produced no candidate by default and one when explicitly enabled. No candidate appeared on the basketball control. Raw kitchen stills produced different maximum class scores. Santoku scored 0.369 and Chef's knife scored 0.244, a miss at the 0.30 prototype threshold. These development samples informed the exercise and are not held-out validation.
 
 Reproduce in the activated environment with python -m pytest -qs backend/tests/test_scenarios.py backend/tests/test_objects.py, then npm.cmd --prefix frontend run build and npm.cmd --prefix frontend test. Fetch the model and Santoku fixture per README before running. Use the optional basketball sample for the negative control.
 ## CCTV regression update
@@ -177,3 +177,7 @@ MOT15 paired comparison reproduced 40 baseline changes and completed all eight c
 Overlap transfer replay completed 20 cached runs via python -m scripts.overlap_transfer13. All 133 tests passed in 41.56 seconds with two existing warnings using python -m pytest -q. Three new tests cover sampled gaps, count pooling and visit support categories. Ruff passed on both new files.
 
 Verification completed locally. The full backend suite passed 140 tests in 80.05 seconds with two existing warnings. After extending MOT15 isolation, 17 focused tests passed with one warning. The frontend production build passed with lucide-react directive warnings. All seven browser tests passed using one worker in 1.5 minutes. The closure replay accounted for 311 visits. No independent final score was produced.
+
+## V1.3 submission check on Windows
+
+A separate checkout of the tracked project plus the pending dashboard changes was installed with locked Python and npm dependencies. It had no local recordings, model weights or saved benchmark results. The synthetic dashboard and production build worked. Pytest reported 135 passed, 5 optional asset checks skipped and 2 warnings. The production build emitted dependency directive warnings. All 7 Playwright workflows passed in Chrome after correcting navigation from the feed to recording-specific history. The preset test covers re-entry, separate fence observations and opening the selected exit in a grouped timeline. See [README](../README.md) for commands. The earlier 140-test result used local assets.

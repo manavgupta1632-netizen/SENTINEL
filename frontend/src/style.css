@@ -356,6 +356,13 @@ img {
   margin-right: 4px;
   flex: none;
 }
+.dot[data-kind="exit"],
+.dot[data-kind="fence exit"] {
+  background: #ff7575;
+}
+.dot[data-kind="re-entry"] {
+  background: #ffb44a;
+}
 .form {
   display: grid;
   gap: 18px;
