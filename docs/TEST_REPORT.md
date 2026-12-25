@@ -1,5 +1,20 @@
 # SENTINEL TEST_REPORT
 
+## Windows clean installation and recovery
+
+An archive of commit 24c7635 installed 59 Python packages with uv and 65 frontend packages with npm from existing local caches. The production build passed. The checkout without local media or weights passed 98 tests with five skips. After applying the recovery changes, six focused storage tests and two Chrome workflows passed in that copy. The launcher served HTTP 200 at / and /api/health with model readiness false and shut down cleanly. This check used Python 3.11 and Node 24 on Windows. Network installation and Linux were not tested.
+
+The working tree with local assets passed 109 backend tests with the two existing warnings. The new tests exercise missing source files, MPEG previews without originals, decoder failure after ingestion, cleanup and retention after recovery from running, paused and stopping states. Test fixtures use temporary storage.
+
+After the README setup steps, run these commands from PowerShell in the repository root.
+
+~~~powershell
+uv lock --check
+.venv/Scripts/python.exe -m pytest -q backend/tests/test_storage_recovery.py
+.venv/Scripts/python.exe -m pytest -q
+npm.cmd --prefix frontend test -- --workers=1 --grep "demo to reviewed|version comparison"
+~~~
+
 ## Dashboard quality pass
 
 103 backend tests passed in 65.60 seconds. Six Playwright tests passed in 1.4 minutes on Chrome with an isolated local database, including a simulated camera, delayed session responses, 390 px layout, saved zones and settings, review actions, local exports and all four synthetic scenarios. The production build, Ruff F/E401 and whitespace checks passed. Warnings remain for the Starlette test client, intentional duplicate timestamps, console color flags and Lucide client directives. This pass did not measure detector accuracy or exercise physical camera hardware.

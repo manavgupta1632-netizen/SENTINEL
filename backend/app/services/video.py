@@ -1,18 +1,26 @@
+from contextlib import contextmanager
 from pathlib import Path
 import av
 import cv2
 import numpy as np
 
 
+@contextmanager
 def container_for(path):
-    return av.open(
-        str(path),
-        options={
-            "protocol_whitelist": "file",
-            "format_whitelist": "mov,mp4,m4a,3gp,3g2,mj2,avi,matroska,webm,mpeg,mpegvideo",
-            "threads": "2",
-        },
-    )
+    try:
+        with av.open(
+            str(path),
+            options={
+                "protocol_whitelist": "file",
+                "format_whitelist": "mov,mp4,m4a,3gp,3g2,mj2,avi,matroska,webm,mpeg,mpegvideo",
+                "threads": "2",
+            },
+        ) as container:
+            yield container
+    except av.FFmpegError:
+        raise ValueError(
+            "Cannot decode recording. Check the file and re-upload a readable copy."
+        ) from None
 
 
 def duration_hint(path):

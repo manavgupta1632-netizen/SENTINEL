@@ -5,7 +5,8 @@
 - [x] Checked region persistence, live controls, synthetic scenarios, upload, fake-camera capture, review, settings, analytics and report downloads in Chrome.
 - [x] Fixed stopped frame timing, overlapping refresh requests and timestamp rounding. Added progress percentage, process metrics and the opt-in zone width switch.
 - [x] Published the [evaluation summary](V13_SUMMARY.md) and added the local density comparison and CSV download under Model Evaluation.
-- [ ] Physical camera verification, clean installation checks and independent release evaluation remain outstanding.
+- [x] Verified a fresh Windows build from the lockfiles using cached packages. Tested missing and damaged media, interrupted sessions and retention in isolated databases.
+- [ ] Physical camera verification, Linux setup checks and independent release evaluation remain outstanding.
 
 ## V1.3 · Local accuracy work
 

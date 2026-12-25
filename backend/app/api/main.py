@@ -50,7 +50,7 @@ def create(root=ROOT):
             db.engine.dispose()
 
     db = worker = None
-    app = FastAPI(title="SENTINEL", version="1.3.0-dev", lifespan=lifespan)
+    app = FastAPI(title="SENTINEL", version="1.3.1.dev0", lifespan=lifespan)
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
     )
@@ -216,8 +216,13 @@ def create(root=ROOT):
     @app.get("/api/videos/{v}/media")
     def source(v: ID):
         row = video(v)
+        media = root / "uploads" / (v + ".mp4")
+        if not media.is_file():
+            raise HTTPException(
+                404, "Recording unavailable. Restore or re-upload the video."
+            )
         return FileResponse(
-            root / "uploads" / (v + ".mp4"),
+            media,
             media_type={
                 ".webm": "video/webm",
                 ".avi": "video/x-msvideo",
@@ -275,8 +280,19 @@ def create(root=ROOT):
     @app.post("/api/videos/{v}/sessions")
     def start(v: ID, knife_review: bool = False):
         with worker.lock:
+            row = video(v)
+            suffix = (
+                ".mpg"
+                if Path(row["name"]).suffix.lower() in {".mpeg", ".mpg"}
+                else ".mp4"
+            )
+            if not (root / "uploads" / (v + suffix)).is_file():
+                raise HTTPException(
+                    409,
+                    "Original recording unavailable. Restore or re-upload the video.",
+                )
             try:
-                return session(worker.start(v, video(v)["demo"], knife_review))
+                return session(worker.start(v, row["demo"], knife_review))
             except ValueError as ex:
                 raise HTTPException(409, str(ex))
 

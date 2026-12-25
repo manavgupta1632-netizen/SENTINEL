@@ -1,5 +1,7 @@
 # HTTP API
 
+A missing recording preview returns 404 from GET /api/videos/{id}/media. Starting a session without its original input returns 409 before a session is created. For MPEG uploads a converted preview may still exist. It cannot replace the original analysis input. A decoder failure during analysis sets the session to failed and returns a readable message without the local decoder path.
+
 GET /api/benchmarks/density returns paired standard and crop aggregate rows from reports/v13/holdout/density.csv. Missing data returns an empty list. GET /api/benchmarks/density.csv downloads the same validated fields or returns 404 if absent. Invalid pairs or counts return 422. Precision, recall and F1 are recalculated from counts. Raw tracks and extra input columns are excluded.
 
 Session responses include sampled peak RSS in MiB (`ram`) and cumulative process CPU percentage normalized by logical processor count (`cpu_percent`) during processing. For a stopped session, `seconds` is the timestamp of the last rendered frame. The optional boolean `zone_resize_guard` is accepted in the full settings object and defaults to false.
