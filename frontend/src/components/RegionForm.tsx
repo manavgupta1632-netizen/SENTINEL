@@ -28,6 +28,19 @@ export function RegionForm({
     forDraft: Zone;
   }>();
   const [saving, setSaving] = useState(false);
+  const [x, setX] = useState("");
+  const [y, setY] = useState("");
+  const valid = (s: string) => s !== "" && Number(s) >= 0 && Number(s) <= 100;
+  function addPoint() {
+    if (!valid(x) || !valid(y) || draft.points.length >= (line ? 2 : 100))
+      return;
+    change({
+      ...draft,
+      points: [...draft.points, [Number(x) / 100, Number(y) / 100]],
+    });
+    setX("");
+    setY("");
+  }
   const line = draft.kind === "line";
   const prefix = line ? "Line" : draft.kind === "fence" ? "Fence" : "Zone";
   let n = 1;
@@ -60,6 +73,8 @@ export function RegionForm({
         { ...draft, name, dwell: line ? 3 : draft.dwell },
       );
       commit(result);
+      setX("");
+      setY("");
       const next = { name: "", kind: "zone", points: [], dwell: 3 };
       change(next);
       show({
@@ -132,6 +147,63 @@ export function RegionForm({
           {draft.points.length} vertices ·{" "}
           {line ? "Select two endpoints" : "At least three required"}
         </small>
+        <details
+          className="coordinates"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
+              e.preventDefault();
+              if (!busy && !saving) addPoint();
+            }
+          }}
+        >
+          <summary>Enter coordinates by keyboard</summary>
+          <p>
+            Enter percentages from 0 to 100, measured from the top left of the
+            video. Use Undo to replace the last point.
+          </p>
+          <ol>
+            {draft.points.map(([px, py], i) => (
+              <li key={i}>
+                {+(px * 100).toFixed(2)}%, {+(py * 100).toFixed(2)}%
+              </li>
+            ))}
+          </ol>
+          <label>
+            Horizontal (%)
+            <input
+              type="number"
+              step="any"
+              min="0"
+              max="100"
+              value={x}
+              onChange={(e) => setX(e.target.value)}
+            />
+          </label>
+          <label>
+            Vertical (%)
+            <input
+              type="number"
+              step="any"
+              min="0"
+              max="100"
+              value={y}
+              onChange={(e) => setY(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={addPoint}
+            disabled={
+              busy ||
+              saving ||
+              !valid(x) ||
+              !valid(y) ||
+              draft.points.length >= (line ? 2 : 100)
+            }
+          >
+            Add point
+          </button>
+        </details>
         <div className="row">
           <button
             type="button"

@@ -59,3 +59,15 @@ On Linux use curl instead of curl.exe and sha256sum instead of Get-FileHash. The
 
 For private data record permission scope, capture date, scene ID, duration, camera position, frame rate, resolution, annotation method, reviewer disagreements and removal date in a private inventory. Keep all related frames and repeated takes in one split. Do not store names or identity templates.
 See [CCTV sources, attribution and results](CCTV_TESTS.md) for CAVIAR excerpts and the DaSCI development sample.
+
+## MOT15 fixed-view development check
+
+Two new sequences from the [MOT15 archive](https://motchallenge.net/data/MOT15/) credited to Geiger et al. (KITTI) and Andriluka et al. (TUD-Stadtmitte). Use only the raw previews for inference. Keep downloads and frames local. Check original contributor terms before any redistribution. These sequences are now development material. Possible pretraining overlap is unknown. The annotations describe boxes rather than independently reviewed event intervals.
+
+Place these official files under datasets/mot15 using the local names below. SHA-256 values in scripts/mot15_review.py identify the downloaded versions.
+
+- [MOT15Labels.zip](https://motchallenge.net/data/MOT15Labels.zip)
+- [KITTI-17.mp4](https://motchallenge.net/sequenceVideos/KITTI-17-raw.mp4)
+- [TUD-Stadtmitte.mp4](https://motchallenge.net/sequenceVideos/TUD-Stadtmitte-raw.mp4)
+
+Run python -m scripts.mot15_review to check input hashes, frame counts and timestamps and create local label sheets. Inspect reports/v13/mot15/*.jpg, then run python -m scripts.mot15_review --score for recall.json. Use the existing YOLOX-S ONNX file. The KITTI preview is 612 by 184, mapped separately on each axis from 1224 by 370. TUD is 640 by 480. Sizes use scaled annotation height before clipping, so truncated boxes can extend outside the image.

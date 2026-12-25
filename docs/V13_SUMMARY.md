@@ -24,3 +24,4 @@ The baseline supports movement patterns, virtual lines, prolonged presence and s
 ## Verification and next decision
 
 See [test results](TEST_REPORT.md), [five-scene comparison](DIAGNOSTICS13.md), [data provenance](DATASET.md) and [independent evaluation instructions](EVALUATION.md). For a release assessment, reserve new recording groups with independently reviewed positive and negative intervals. The five MOT recordings are now known evaluation material. Keep them out of the final release test. See DATA-01 in [manual tasks](MANUAL_TASKS.md).
+See the [V1.3 closeout report](V13_CLOSEOUT.md) for the MOT15 comparison and final development decision.

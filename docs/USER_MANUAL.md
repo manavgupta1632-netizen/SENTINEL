@@ -55,3 +55,9 @@ The first two columns after the sampling rate show matched visits divided by ref
 While a run is active, progress uses the source duration if the header appears consistent. Timing can be approximate. Missing or conflicting rates can suppress estimates. A paused run freezes its elapsed progress. After interruption press Start to begin a separate run with the current regions and settings. Previous evidence remains in Event History until deletion or retention expiry. Settings shows disk usage.
 
 In Model Evaluation select Recordings. The comparison is a development benchmark independent of the selected recording. Filter Case review by clip or outcome. Select a clip name to seek to the reference time, or to the observed time for extras. The source player has no overlays. A missing or changed local clip cannot be previewed. CSV always includes every case. Print / Save PDF uses the selected rows and omits video. Imported test manifests are shown separately.
+
+## Region recovery and keyboard entry
+
+If saved regions fail to load, select **Retry regions** on the same recording. Save and Start remain unavailable until loading succeeds. Switching recordings resets the draft.
+
+In Zone Editor, open **Enter coordinates by keyboard**. Enter horizontal and vertical percentages from the top left, then press Enter or choose **Add point**. Repeat for two endpoints or at least three polygon vertices. Use Undo to correct a point, then choose **Save region**.

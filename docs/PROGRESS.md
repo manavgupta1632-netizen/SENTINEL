@@ -265,3 +265,25 @@ See the [V1.1 reliability report](RELIABILITY.md) for the current measurements, 
 - [ ] Improve low coverage of distant people and prolonged visits. Evaluate on independent sites with manual event labels before any broader accuracy claim.
 
 Results and reproduction steps are in [RELIABILITY.md](RELIABILITY.md). New site validation remains optional under DATA-01. No GitHub release was requested.
+
+## Local reliability follow-up
+
+- [x] RegionForm and dashboard support keyboard points and region load recovery. Added browser regression in workflow.spec.ts.
+- [x] Removed unused executable dependency from pyproject and uv.lock. Generated DEPENDENCIES.csv with scripts/licenses.py.
+- [x] Backend 109 passed, browser 7 passed, build passed. See TEST_REPORT.md for reproduction. No manual action needed.
+- [ ] Next evaluate prolonged visits on independently labeled scenes. No detector changes in this phase.
+
+## V1.3 association audit
+
+- [x] Reconciled 19 cached predictions with the CAVIAR scorecard. Flagged two credited cases and computed per-kind sensitivity in DIAGNOSTICS13.md.
+- [x] Reviewed all nine missed visits separately from the disputed positive. See DIAGNOSTICS13.md for per-window results and the two-pixel visibility flag.
+- [x] Compared five cached detectors across nine identical missed visits. None sustained a matched track. See DIAGNOSTICS13.md.
+- [x] Reviewed 18 sampled crops and measured unassigned overlap on all 381 shared-miss observations. See DIAGNOSTICS13.md.
+- [x] Reviewed 39 full-frame samples for all 13 visits. Separate size, view and visibility counts in DIAGNOSTICS13.md show that these factors coincide in this sample.
+- [ ] Compare multiple person sizes within each camera view on independent recordings under DATA-01.
+- [x] MOT15 size check on KITTI-17 and TUD-Stadtmitte. Only KITTI spans all three groups. See DIAGNOSTICS13.md. Both are now development recordings.
+- [x] Traced 33 small misses across four KITTI trajectories and compared MOT15 track continuity. See DIAGNOSTICS13.md.
+- [x] Audited 35 post-gap and five adjacent ID changes. Compared four settings on MOT15 crossings and visits. See DIAGNOSTICS13.md.
+- [x] Compared 21 / 0.10 across five MOT17/20 views with and without crops. Retain 0.15. See DIAGNOSTICS13.md.
+- [x] Reconciled all 255 crop-mode misses. Development evaluation closed in [V13_CLOSEOUT.md](V13_CLOSEOUT.md).
+- [ ] Independent acceptance remains open under DATA-01. Keep firearm research separate and disabled in the demo.

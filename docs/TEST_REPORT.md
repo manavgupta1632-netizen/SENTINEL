@@ -150,3 +150,30 @@ The [follow-up report](FOLLOWUP13.md) records the one-thread worker benchmark an
 ## Evidence review and full station benchmark
 
 All 102 backend tests passed in 96.88 seconds with the two existing warnings. New tests cover containment versus overlap, disjoint boxes, sensitivity denominators and sampling intervals. The [diagnostic report](DIAGNOSTICS13.md) includes the full 429-frame worker verification, timing and memory measurements, and the two disputed matches.
+
+## Region recovery and dependency review
+
+Windows local run. Fresh locked Python environment with imageio_ffmpeg absent, numerical library thread limits set to one. 109 passed in 57.95 seconds. Warnings concerned the Starlette test client and an intentional repeated timestamp. Frontend production build passed with lucide-react directive warnings. Playwright passed 7 of 7 in 1.5 minutes using the usual local server setup. The new scenario injected HTTP 503 and verified draft retention, retry and keyboard polygon saving. No real footage accuracy measurements in this run.
+
+From the root in PowerShell
+
+    uv run --locked python -m pytest -q
+    uv run --locked python scripts/licenses.py
+    Set-Location frontend
+    npm.cmd run build
+    npm.cmd test -- --workers=1
+
+## V1.3 association audit
+Run `python -m pytest -q` from the project root. 110 passed in 52.38 seconds with the existing Starlette and repeated timestamp warnings. The new regression covers simultaneous alerts, label zero, window bounds and inconsistent replay data. Ruff passed on both new files. Run `python -m scripts.support_audit13` with cached guard and residual reports to reproduce the two flags in DIAGNOSTICS13.md.
+
+## CAVIAR visit support
+Run `python -m scripts.visit_support13` to reproduce 13 reference windows from the development cache. Run `python -m pytest -q` for the full suite. 115 passed in 50 seconds with two existing warnings. Five new cases cover proposal and activation gaps, missing tracks, ID zero, multiple IDs and empty input. Ruff passed on both new files.
+Checkpoint replay passed for five caches and 13 reference windows per model. See DIAGNOSTICS13.md for reproduction. python -m pytest -q passed 117 tests in 57.86 seconds with two existing warnings. New tests check timestamp drift, checkpoint mismatch and separate ID coverage. Ruff passed on the three affected Python files.
+Shared miss audit reproduced six windows with python -m scripts.shared_misses13. Inspected 18 sampled crops. python -m pytest -q passed 119 tests in 42.15 seconds with two existing warnings. Ruff passed for the new script and tests. Generated frame crops are Git-ignored.
+Visibility review reproduced 13 visits with python -m scripts.visit_review13. Inspected 39 samples. python -m pytest -q passed 120 tests in 55.37 seconds with two existing warnings. Ruff passed on both new files. Regression checks separate time credits from support, test the 40-pixel boundary and reject missing or repeated visits.
+MOT15 replay passed on both previews, 109 sampled frames and 575 valid annotated boxes. See DATASET.md for commands and DIAGNOSTICS13.md for results. python -m pytest -q passed 125 tests in 63.36 seconds with two existing warnings. Five new tests cover coordinate conversion, ignored rows and size boundaries. Ruff passed for both new files.
+MOT15 continuity replay reproduced previous size counts. Full python -m pytest -q run passed 127 tests in 50.52 seconds with two existing warnings. After adding the post-gap breakdown, both focused tests passed via python -m pytest -q backend/tests/test_mot15_tracks.py and both recordings replayed successfully. Ruff passed. See DIAGNOSTICS13.md for replay commands.
+MOT15 paired comparison reproduced 40 baseline changes and completed all eight clip/configuration runs via python -m scripts.mot15_switches. New tests cover reassignment, gaps, exact line contact and one-to-one directional scoring. python -m pytest -q passed 130 tests in 56.51 seconds with two existing warnings. Ruff passed on all three affected Python files.
+Overlap transfer replay completed 20 cached runs via python -m scripts.overlap_transfer13. All 133 tests passed in 41.56 seconds with two existing warnings using python -m pytest -q. Three new tests cover sampled gaps, count pooling and visit support categories. Ruff passed on both new files.
+
+Verification completed locally. The full backend suite passed 140 tests in 80.05 seconds with two existing warnings. After extending MOT15 isolation, 17 focused tests passed with one warning. The frontend production build passed with lucide-react directive warnings. All seven browser tests passed using one worker in 1.5 minutes. The closure replay accounted for 311 visits. No independent final score was produced.

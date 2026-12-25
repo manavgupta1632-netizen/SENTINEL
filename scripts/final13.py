@@ -12,11 +12,14 @@ from backend.app.vision.objects import MODEL_SHA
 
 from scripts.holdout_labels13 import HASHES as VALIDATION_HASHES
 
-DEVELOPMENT_FOLDERS = ("cctv", "mot17", "fence", "holdout13")
+from scripts.mot15_review import SCENES as MOT15_SCENES
+
+DEVELOPMENT_FOLDERS = ("cctv", "mot17", "fence", "holdout13", "mot15")
 
 
 def final_inputs(rows, excluded):
     excluded = set(excluded).union(VALIDATION_HASHES.values())
+    excluded.update(scene[-1] for scene in MOT15_SCENES.values())
     if any(
         not isinstance(row.get("group"), str) or not row["group"].strip()
         for row in rows

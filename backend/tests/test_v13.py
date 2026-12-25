@@ -63,6 +63,11 @@ def test_independent_input_guard(tmp_path, monkeypatch):
     b = dict(a, scene="b", group="B", path=str(folder / "b"), events=[])
     assert len(final13.final_inputs([a, b], set())) == 2
     assert "holdout13" in final13.DEVELOPMENT_FOLDERS
+    assert "mot15" in final13.DEVELOPMENT_FOLDERS
+    with monkeypatch.context() as patch:
+        patch.setitem(final13.MOT15_SCENES, "copy", (0, 0, 0, 0, final13.digest(folder / "a")))
+        with pytest.raises(ValueError, match="new local"):
+            final13.final_inputs([a, b], set())
     with monkeypatch.context() as patch:
         patch.setitem(
             final13.VALIDATION_HASHES, "renamed.mp4", final13.digest(folder / "b")

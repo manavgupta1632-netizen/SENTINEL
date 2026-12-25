@@ -366,3 +366,37 @@ test("slow refresh, live resources and stop while paused", async ({ page }) => {
   await expect(button("Stop")).toBeDisabled();
   await expect(page.getByLabel("Recording progress")).toHaveCount(0);
 });
+test("retry preserves draft and keyboard points save", async ({ page }) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.route(
+    "**/api/videos/*/zones",
+    (route) => route.fulfill({ status: 503, json: { detail: "Unavailable" } }),
+    { times: 1 },
+  );
+  await button("Synthetic demo").click();
+  await expect(button("Retry regions")).toBeVisible();
+  await button("Zone Editor").click();
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("Keyboard polygon");
+  await expect(button("Save region")).toBeDisabled();
+  await button("Retry regions").click();
+  await expect(button("Save region")).toBeEnabled();
+  await expect(name).toHaveValue("Keyboard polygon");
+  await page.getByText("Enter coordinates by keyboard").press("Enter");
+  for (const [x, y] of [
+    [10, 10],
+    [80, 10],
+    [40, 80],
+  ]) {
+    await page.getByLabel("Horizontal (%)").fill(String(x));
+    await page.getByLabel("Vertical (%)").fill(String(y));
+    await page.getByLabel("Vertical (%)").press("Enter");
+  }
+  await button("Save region").press("Enter");
+  await expect(
+    page.getByText("Keyboard polygon · zone", { exact: false }),
+  ).toBeVisible();
+});

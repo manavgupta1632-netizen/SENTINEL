@@ -97,6 +97,8 @@ function App() {
       ? video.name + " · " + video.id.slice(0, 6)
       : video.name;
   const [loaded, load] = useState("");
+  const [regionError, setRegionError] = useState("");
+  const [retry, retryRegions] = useState(0);
   const changed =
     run &&
     loaded === v &&
@@ -162,13 +164,16 @@ function App() {
     };
   }, [active?.id]);
   useEffect(() => {
-    let current = true;
     if (v) sessionStorage.setItem("sentinel.source", v);
 
     load("");
     Z([]);
     D(blank());
     U(false);
+  }, [v]);
+  useEffect(() => {
+    let current = true;
+    setRegionError("");
     if (v)
       api(url + "/zones")
         .then((z) => {
@@ -177,11 +182,13 @@ function App() {
             load(v);
           }
         })
-        .catch((e) => err(String(e)));
+        .catch((e) => {
+          if (current) setRegionError(String(e));
+        });
     return () => {
       current = false;
     };
-  }, [v]);
+  }, [v, retry]);
   useEffect(() => {
     if (page === 3 || page === 4) {
       api("/analytics?demo=" + mode)
@@ -435,6 +442,12 @@ function App() {
               </span>
             </div>
 
+            {regionError && (
+              <p role="alert">
+                Could not load regions. {regionError}
+                <button onClick={() => retryRegions(n => n + 1)}>Retry regions</button>
+              </p>
+            )}
             {!editor && changed && (
               <p>
                 Regions have changed.{" "}
@@ -579,6 +592,7 @@ function App() {
                           className="primary"
                           disabled={
                             !vid ||
+                            loaded !== v ||
                             !!active ||
                             busy ||
                             (!ready && vid.demo !== 1)
